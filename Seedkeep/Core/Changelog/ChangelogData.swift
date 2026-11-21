@@ -49,7 +49,7 @@ enum ChangelogData {
             headline: "Photos, recommendations, and journal fixes",
             changes: [
                 ChangelogChange(category: .improved,
-                    text: "Seed and journal photos are back in iCloud gardens, including shared gardens. If a photo needs attention, you can retry it directly."),
+                    text: "Seed and journal photos are back in iCloud gardens. If a photo needs attention, you can retry it directly."),
                 ChangelogChange(category: .improved,
                     text: "Journal entries and checklist changes now sync sooner between your devices."),
                 ChangelogChange(category: .fixed,

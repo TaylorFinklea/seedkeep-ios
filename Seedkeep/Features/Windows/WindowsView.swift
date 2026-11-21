@@ -350,7 +350,7 @@ struct WindowsView: View {
         } else {
             WBEmptyState(
                 title: "No recommendations yet",
-                message: "Add growing info to a seed to see when to plant it.",
+                message: "Planting windows come from the growing details on a seed's packet. Scanning a packet on iPhone or iPad can read them, using Apple Intelligence or your own AI key.",
                 systemImage: "leaf"
             )
         }
