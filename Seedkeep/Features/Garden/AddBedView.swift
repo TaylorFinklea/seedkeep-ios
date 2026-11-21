@@ -96,7 +96,7 @@ struct AddBedView: View {
                         }
                         .accessibilityIdentifier("bedForm.delete")
                     } footer: {
-                        Text("Deleting a bed unlinks its planting events; the events themselves stick around so harvest history isn't lost.")
+                        Text(DeleteCopy.bedFooter)
                             .font(.wbFootnote)
                             .foregroundStyle(WBColor.muted)
                     }
@@ -127,7 +127,7 @@ struct AddBedView: View {
                 Button("Delete bed", role: .destructive) { deleteBed() }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Deletes this bed for everyone in this garden. Its planting events and journal entries stay.")
+                Text(DeleteCopy.bedConfirm)
             }
             .onAppear {
                 if scopeHouseholdID == nil { scopeHouseholdID = appEnv.activeGardenHouseholdID }

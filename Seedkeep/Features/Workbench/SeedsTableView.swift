@@ -181,7 +181,7 @@ struct SeedsTableView: View {
             Button(deletionButtonTitle, role: .destructive) { confirmDeletion() }
             Button("Cancel", role: .cancel) { pendingDeletion = nil }
         } message: {
-            Text("They're removed from this device and the household. This can't be undone.")
+            Text(DeleteCopy.seedsConfirm(count: pendingDeletion?.count ?? 0))
         }
         .alert("Some changes weren't saved", isPresented: issuePresented) {
             Button("OK", role: .cancel) { issues.message = nil }

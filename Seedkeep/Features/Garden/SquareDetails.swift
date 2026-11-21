@@ -35,8 +35,7 @@ struct SquareDetails: View {
     }
 
     static let deleteTitle = "Delete this planting?"
-    static let deleteMessage = "Deletes this planting, with its notes and done state, for everyone in this garden. "
-        + "Journal entries and other plantings in the square stay."
+    static let deleteMessage = DeleteCopy.plantingConfirm
 
     init(
         bedID: String,

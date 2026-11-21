@@ -703,7 +703,7 @@ struct SeedDetailView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This will remove it from this device and the household.")
+            Text(DeleteCopy.seedConfirm)
         }
     }
 }
