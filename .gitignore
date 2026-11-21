@@ -34,3 +34,7 @@ Package.resolved
 
 # Local xcodebuild derived data (-derivedDataPath .dd)
 .dd/
+
+# Beads (local tracker store)
+/.beads/
+/.beads.gate.lock
