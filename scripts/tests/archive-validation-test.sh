@@ -39,9 +39,11 @@ make_fixture() {
 <key>CFBundleShortVersionString</key><string>$version</string>
 <key>CFBundleVersion</key><string>$build</string>
 <key>CFBundleIdentifier</key><string>$bundle_id</string>
+<key>ITSAppUsesNonExemptEncryption</key><false/>
 </dict></plist>
 PLIST
     printf 'clean release executable\n' > "$app/Seedkeep"
+    printf 'privacy manifest\n' > "$app/PrivacyInfo.xcprivacy"
     cat > "$app/fixture-entitlements" <<ENTITLEMENTS
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -55,6 +57,50 @@ PLIST
 $(if [[ -n "$sign_in" ]]; then printf '<key>com.apple.developer.applesignin</key><array><string>%s</string></array>\n' "$sign_in"; fi)
 <key>com.apple.developer.weatherkit</key><$weatherkit/>
 $(if [[ -n "$apns" ]]; then printf '<key>aps-environment</key><string>%s</string>\n' "$apns"; fi)
+</dict></plist>
+ENTITLEMENTS
+    printf '%s\n' "$archive"
+}
+
+# A Mac archive: the bundle keeps its Info.plist, executable and resources under Contents/, and
+# the sandbox entitlement is required. SANDBOX sets that entitlement; ICON=no leaves out AppIcon.icns.
+make_mac_fixture() {
+    local name="$1"
+    local sandbox="${2:-true}"
+    local icon="${3:-yes}"
+    local archive="$TEST_ROOT/$name.xcarchive"
+    local app="$archive/Products/Applications/Seedkeep.app"
+
+    mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+    cat > "$app/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>Seedkeep</string>
+<key>CFBundleShortVersionString</key><string>1.0.0</string>
+<key>CFBundleVersion</key><string>53</string>
+<key>CFBundleIdentifier</key><string>app.seedkeep.ios</string>
+<key>ITSAppUsesNonExemptEncryption</key><false/>
+<key>LSApplicationCategoryType</key><string>public.app-category.lifestyle</string>
+</dict></plist>
+PLIST
+    printf 'clean release executable\n' > "$app/Contents/MacOS/Seedkeep"
+    printf 'privacy manifest\n' > "$app/Contents/Resources/PrivacyInfo.xcprivacy"
+    if [[ "$icon" == yes ]]; then
+        printf 'icon\n' > "$app/Contents/Resources/AppIcon.icns"
+    fi
+    cat > "$app/fixture-entitlements" <<ENTITLEMENTS
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>com.apple.security.app-sandbox</key><$sandbox/>
+<key>com.apple.developer.team-identifier</key><string>K7CBQW6MPG</string>
+<key>com.apple.developer.icloud-container-identifiers</key><array><string>iCloud.app.seedkeep</string></array>
+<key>com.apple.developer.associated-domains</key><array><string>applinks:seedkeep.app</string></array>
+<key>com.apple.developer.usernotifications.time-sensitive</key><true/>
+<key>com.apple.developer.icloud-services</key><array><string>CloudKit</string></array>
+<key>com.apple.developer.icloud-container-environment</key><string>Production</string>
+<key>com.apple.developer.weatherkit</key><true/>
 </dict></plist>
 ENTITLEMENTS
     printf '%s\n' "$archive"
@@ -101,6 +147,75 @@ assert_rejected() {
         fail "$label archive was accepted"
     fi
 }
+
+# Runs the verifier with 1.0.0 53 and an optional platform; fails if it rejects the archive.
+assert_accepted() {
+    local label="$1"
+    local archive="$2"
+    local platform_args=()
+    [[ $# -ge 3 ]] && platform_args=("$3")
+    local output
+    if ! output="$(PATH="$TEST_ROOT/bin:$PATH" bash "$VERIFIER" "$archive" 1.0.0 53 ${platform_args[@]+"${platform_args[@]}"} 2>&1)"; then
+        fail "$label archive was rejected: $output"
+    fi
+}
+
+# Fails unless the verifier rejects the archive and says why.
+assert_rejected_with() {
+    local label="$1"
+    local archive="$2"
+    local expected="$3"
+    local platform_args=()
+    [[ $# -ge 4 ]] && platform_args=("$4")
+    local output
+    if output="$(PATH="$TEST_ROOT/bin:$PATH" bash "$VERIFIER" "$archive" 1.0.0 53 ${platform_args[@]+"${platform_args[@]}"} 2>&1)"; then
+        fail "$label archive was accepted"
+    fi
+    [[ "$output" == *"$expected"* ]] || fail "$label was rejected for the wrong reason: $output"
+}
+
+assert_accepted 'valid iOS archive with an explicit ios platform' "$valid_archive" ios
+
+mac_archive="$(make_mac_fixture mac-valid)"
+assert_accepted 'valid Mac' "$mac_archive" macos
+assert_rejected_with 'Mac archive checked as iOS' "$mac_archive" 'archived app has no Info.plist' ios
+assert_rejected_with 'Mac archive without the sandbox' "$(make_mac_fixture mac-no-sandbox false)" 'App Sandbox entitlement' macos
+assert_rejected_with 'Mac archive without an icon' "$(make_mac_fixture mac-no-icon true no)" 'archived Mac app has no app icon' macos
+
+mac_no_manifest="$(make_mac_fixture mac-no-manifest)"
+rm "$mac_no_manifest/Products/Applications/Seedkeep.app/Contents/Resources/PrivacyInfo.xcprivacy"
+assert_rejected_with 'Mac archive without a privacy manifest' "$mac_no_manifest" 'archived app has no privacy manifest' macos
+
+mac_bad_category="$(make_mac_fixture mac-bad-category)"
+plutil -replace LSApplicationCategoryType -string public.app-category.productivity "$mac_bad_category/Products/Applications/Seedkeep.app/Contents/Info.plist"
+assert_rejected_with 'Mac archive in the wrong category' "$mac_bad_category" 'app category mismatch' macos
+
+mac_no_executable="$(make_mac_fixture mac-no-executable)"
+rm "$mac_no_executable/Products/Applications/Seedkeep.app/Contents/MacOS/Seedkeep"
+assert_rejected_with 'Mac archive without an executable' "$mac_no_executable" 'archived app executable is missing' macos
+
+mac_marked="$(make_mac_fixture mac-marked)"
+printf 'payload FixtureSampleGarden payload\n' >> "$mac_marked/Products/Applications/Seedkeep.app/Contents/MacOS/Seedkeep"
+assert_rejected_with 'Mac archive with sample-garden code' "$mac_marked" 'DEBUG-only sample-garden code' macos
+
+no_manifest="$(make_fixture no-manifest)"
+rm "$no_manifest/Products/Applications/Seedkeep.app/PrivacyInfo.xcprivacy"
+assert_rejected_with 'iOS archive without a privacy manifest' "$no_manifest" 'archived app has no privacy manifest'
+
+no_encryption_key="$(make_fixture no-encryption-key)"
+plutil -remove ITSAppUsesNonExemptEncryption "$no_encryption_key/Products/Applications/Seedkeep.app/Info.plist"
+assert_rejected_with 'iOS archive without the encryption key' "$no_encryption_key" 'archived app is missing the export-compliance declaration'
+
+encryption_true="$(make_fixture encryption-true)"
+plutil -replace ITSAppUsesNonExemptEncryption -bool true "$encryption_true/Products/Applications/Seedkeep.app/Info.plist"
+assert_rejected_with 'iOS archive declaring non-exempt encryption' "$encryption_true" 'archived app is missing the export-compliance declaration'
+
+encryption_string="$(make_fixture encryption-string)"
+plutil -replace ITSAppUsesNonExemptEncryption -string false "$encryption_string/Products/Applications/Seedkeep.app/Info.plist"
+assert_rejected_with 'iOS archive declaring encryption as a string' "$encryption_string" 'archived app is missing the export-compliance declaration'
+
+assert_rejected_with 'unknown platform' "$valid_archive" 'platform must be ios or macos' tvos
+assert_rejected_with 'empty platform' "$valid_archive" 'platform must be ios or macos' ''
 
 assert_rejected 'version mismatch' "$(make_fixture bad-version 0.9.0)"
 assert_rejected 'build mismatch' "$(make_fixture bad-build 1.0.0 52)"
