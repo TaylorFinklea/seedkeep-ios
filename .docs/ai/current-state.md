@@ -1,5 +1,19 @@
 # Current State
 
+## Track A A1–A7: Mac release path proven by a signed dry run (2026-11-22)
+
+Track A (`plans/2026-11-20-release-55.md`) A1–A7 landed: clean tree for
+release (`5aa113b`), delete dialogs name the cascade (`b551ee9`), honest
+windows empty state and build-55 changelog (`c6f6d47`), Mac app icon
+(`b613f00`), Mac release path (`6b05358`: `verify-release-archive.sh … macos`,
+`scripts/release-mac.sh`, no renumbering at upload), and a working Mac Help
+menu with the location entitlement dropped (`c212886`). Mac suite 1,468 passed.
+Signed Mac dry run on `c212886` (build 54, nothing uploaded): archive, verifier
+and export passed; the app is signed Apple Distribution with "Mac Team Store
+Provisioning Profile: app.seedkeep.ios", the `.pkg` with 3rd Party Mac
+Developer Installer (K7CBQW6MPG). Open in A7: `NSHumanReadableCopyright`
+waits for the owner's name. Next: A8. Not pushed.
+
 ## Privacy manifest and 1.0 site pages (2026-11-19)
 
 `Seedkeep/PrivacyInfo.xcprivacy` (`dcd21b9`) declares no tracking, no collected
