@@ -119,6 +119,13 @@ struct WorkbenchCommands: Commands {
                     .disabled(!WorkbenchCommandAvailability.hasModel(model))
             }
         }
+
+        #if os(macOS)
+        // Without this, the default "Seedkeep Help" item opens "Help isn't available".
+        CommandGroup(replacing: .help) {
+            Link("Seedkeep Support", destination: SeedkeepLinks.support)
+        }
+        #endif
     }
 
     @ViewBuilder private func routeButton(_ route: WorkbenchRoute) -> some View {

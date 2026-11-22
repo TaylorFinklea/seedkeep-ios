@@ -15,9 +15,6 @@
 	<true/>
 	<key>com.apple.security.personal-information.photos-library</key>
 	<true/>
-	<!-- WeatherKit lookups by location; the ZIP fallback covers denial. -->
-	<key>com.apple.security.personal-information.location</key>
-	<true/>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:seedkeep.app</string>

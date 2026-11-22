@@ -342,8 +342,8 @@ struct SettingsContent: View {
                         .font(.wbCaption)
                         .foregroundStyle(WBColor.muted)
                     // App Review §5.1.1(i): the privacy policy must be reachable in the app.
-                    Link("Privacy Policy", destination: URL(string: "https://seedkeep.app/privacy")!)
-                    Link("Support", destination: URL(string: "https://seedkeep.app/support")!)
+                    Link("Privacy Policy", destination: SeedkeepLinks.privacy)
+                    Link("Support", destination: SeedkeepLinks.support)
                     if let versionText = SettingsText.versionText(version: AppInfo.currentVersion, build: AppInfo.currentBuild) {
                         Text(versionText)
                             .font(.wbMonoCaption)
