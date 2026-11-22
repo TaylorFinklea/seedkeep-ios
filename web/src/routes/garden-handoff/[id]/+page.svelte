@@ -13,8 +13,7 @@
     does not transfer a garden.
   </p>
   <p>
-    To share your garden, open Seedkeep and go to Settings → Share garden via
-    iCloud.
+    This version of Seedkeep does not offer a way to start sharing a garden.
   </p>
   <p>
     Questions? Email <a href="mailto:support@finklea.dev">support@finklea.dev</a>.

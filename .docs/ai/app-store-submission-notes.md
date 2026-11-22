@@ -10,7 +10,17 @@ garden beds and planting events, journal entries, photos, and planting reminders
 
 SIGN-IN AND ACCOUNTS: Seedkeep has no sign-in, no account, and no demo
 credential. Garden data is kept in the user's private iCloud database (CloudKit).
-For CloudKit and sharing tests, the review device must be signed in to iCloud.
+The review device must be signed in to iCloud.
+
+ICLOUD: The app has no account and no sign-in. It needs the device to be signed
+in to iCloud; otherwise it shows “Sign in to iCloud”. No demo credentials are
+needed.
+
+ADDING SEEDS WITHOUT A PACKET: The app opens empty. To see it with data, open
+Seeds, choose Import CSV (on Mac: Seeds menu → Import CSV, Shift-Command-I; on
+iPhone: the three-line menu at the top left of Seeds), and pick the attached file
+seedkeep-sample-seeds.csv. On Mac there is no packet scan; add seeds with the +
+button or by importing.
 
 PACKET SCANNING: Settings → AI provider offers two options.
 • Free: Apple Vision reads the packet on the device. Apple's on-device foundation
@@ -32,9 +42,9 @@ The ZIP is looked up in a table bundled in the app (no network request), for USD
 zone and frost data. The app does not request Core Location access or background
 location.
 
-GARDEN SHARING: With a garden open, Settings → Share garden via iCloud presents
-Apple's CloudKit sharing sheet. A second user accepts with their own Apple ID. A
-participant can leave with Settings → Leave shared garden.
+GARDEN SHARING: This version does not offer a way to start sharing a garden.
+Settings shows “Leave shared garden” only to someone who joined a garden shared
+from an earlier test build.
 
 NOTIFICATIONS: All notifications are scheduled locally on the device. This build
 has no remote push entitlement.

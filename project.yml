@@ -142,7 +142,8 @@ targets:
           - iCloud.app.seedkeep
         com.apple.developer.icloud-services:
           - CloudKit
-        # The complete schema was deployed to Production (CloudKit Console, 2026-06-30) — see
+        # The schema was reconciled and deployed to Production on 2026-07-22, with the photo
+        # schema added 2026-08-27 (CloudKit Console) — see
         # umbrella .docs/ai/cloudkit/production-schema-deploy-runbook.md — so the build now targets
         # the Production CloudKit environment. NOTE: this MUST stay in lockstep with
         # HouseholdCloudCoordinator.cloudKitEnvironmentTag, which namespaces the durable migration

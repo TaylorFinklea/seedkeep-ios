@@ -11,8 +11,17 @@ menu with the location entitlement dropped (`c212886`). Mac suite 1,468 passed.
 Signed Mac dry run on `c212886` (build 54, nothing uploaded): archive, verifier
 and export passed; the app is signed Apple Distribution with "Mac Team Store
 Provisioning Profile: app.seedkeep.ios", the `.pkg` with 3rd Party Mac
-Developer Installer (K7CBQW6MPG). Open in A7: `NSHumanReadableCopyright`
-waits for the owner's name. Next: A8. Not pushed.
+Developer Installer (K7CBQW6MPG). Not pushed.
+
+A8 (2026-11-22): 1.0 store text in `.docs/launch.md`, checked claim by claim
+against the code (two import sentences wait for build 56); reviewer notes
+updated (no sharing, iCloud, sample import); sample file
+`.docs/appstore/seedkeep-sample-seeds.csv` parses with no issues in build 55's
+importer; handoff page no longer points at sharing; `project.yml` schema
+comment dates corrected. Schema recheck: "CloudKit schema artifact matches the
+code manifest" (code vs checked-in artifact, not Production). Open: owner
+approves the store text and supplies the copyright name for
+`NSHumanReadableCopyright`.
 
 ## Privacy manifest and 1.0 site pages (2026-11-19)
 
