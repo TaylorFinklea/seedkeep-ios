@@ -5,7 +5,7 @@ signing, archiving, and uploading. Update when copy or labels change.
 
 ## App Store metadata
 
-Store text for 1.0. The owner approves it before it goes into App Store Connect.
+Store text for 1.0. The owner approved it on 2026-11-22. The copyright name is still to come.
 
 - **Name:** Seedkeep
 - **Subtitle (28/30):** `Seed inventory & garden plan`
