@@ -44,6 +44,8 @@
 	<string>public.app-category.lifestyle</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 Taylor Finklea</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Seedkeep can attach photos from your library to seed entries.</string>
 	<!-- Bundled fonts are copied flat into Contents/Resources (see project.yml resources). -->

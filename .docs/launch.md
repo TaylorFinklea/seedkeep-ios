@@ -5,13 +5,13 @@ signing, archiving, and uploading. Update when copy or labels change.
 
 ## App Store metadata
 
-Store text for 1.0. The owner approved it on 2026-11-22. The copyright name is still to come.
+Store text for 1.0. The owner approved it on 2026-11-22.
 
 - **Name:** Seedkeep
 - **Subtitle (28/30):** `Seed inventory & garden plan`
 - **Promotional text (162/170):** `Bring your seed spreadsheet and keep going: every packet in a sortable table, beds planned square by square, photos, and a garden journal, all in your own iCloud.`
 - **Keywords (97/100):** `seed,seeds,garden,planner,inventory,packets,vegetable,journal,beds,spreadsheet,planting,frost,csv`
-- **Copyright:** `© 2026 <name the owner supplies>`; the same string goes into `Seedkeep/Info-macOS.plist` as `NSHumanReadableCopyright`.
+- **Copyright:** `© 2026 Taylor Finklea`; the same string goes into `Seedkeep/Info-macOS.plist` as `NSHumanReadableCopyright`.
 - **What's New:** a first version has no What's New field. TestFlight "What to Test": `The first App Store release of Seedkeep.`
 - **Category:** Lifestyle (secondary: Reference). **Age rating:** 4+. **Price:** Free. **Availability:** United States.
 - **URLs:** support `https://seedkeep.app/support`, marketing `https://seedkeep.app`, privacy `https://seedkeep.app/privacy`.
