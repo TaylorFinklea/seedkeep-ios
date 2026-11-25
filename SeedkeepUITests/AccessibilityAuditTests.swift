@@ -26,6 +26,8 @@ final class AccessibilityAuditTests: XCTestCase {
     private var suppressedCount = 0
     private var advisoryCount = 0
     private var usedAllowlistEntries: Set<Int> = []
+    /// How many findings each allowlist entry has suppressed in this configuration's run.
+    private var allowlistMatchCounts: [Int: Int] = [:]
 
     private func runAudit(_ configuration: AuditConfiguration) throws {
         continueAfterFailure = true
@@ -205,7 +207,7 @@ final class AccessibilityAuditTests: XCTestCase {
         case .pagesToEnd:
             var page = 0
             driver.resetScrollTracking()
-            while try driver.scrollPage(.down) {
+            while try driver.scrollToUnseenContent() {
                 page += 1
                 try audit(destination, checkpoint: "page.\(page)")
                 if page == AuditDriver.maxPages {
@@ -321,6 +323,13 @@ final class AccessibilityAuditTests: XCTestCase {
             identifier: identifier, label: label, elementType: elementType, configuration: configuration) {
             let entry = AuditAllowlist.entries[index]
             usedAllowlistEntries.insert(index)
+            let matches = allowlistMatchCounts[index, default: 0] + 1
+            allowlistMatchCounts[index] = matches
+            if let limit = entry.maxMatches, matches > limit {
+                findingCount += 1
+                driver.log("FINDING \(where_) \(what) desc=\"\(issue.compactDescription)\" over-limit=\"allowlist index \(index) suppresses at most \(limit); this is match \(matches)\"")
+                return false
+            }
             suppressedCount += 1
             driver.log("SUPPRESSED \(where_) \(what) disposition=\"\(entry.disposition)\" reason=\"\(entry.reason)\" recheck=\"\(entry.recheckWhen)\"")
             return true

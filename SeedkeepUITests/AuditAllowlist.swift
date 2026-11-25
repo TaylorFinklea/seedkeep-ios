@@ -40,6 +40,9 @@ struct AuditAllowlistEntry: Sendable {
     let disposition: Disposition
     let reason: String
     let recheckWhen: String
+    /// The most findings this entry may suppress in one configuration's run; nil for no limit. A
+    /// finding past the limit fails the run, so an `.unresolved` entry cannot hide a new defect.
+    var maxMatches: Int? = nil
 }
 
 enum AuditAllowlist {
@@ -52,6 +55,9 @@ enum AuditAllowlist {
     private static let toolbarButton = Justification(
         reason: "System toolbar (glass) button: fixed-size text with Large Content Viewer.",
         recheck: "If replaced with a custom button.")
+    private static let settingsRowWraps = Justification(
+        reason: "Settings navigation row title with no lineLimit: at XXXL it wraps (hyphenating long words) and nothing is cut off, as the 2026-11-24 light XXXL screenshot shows. The clipping check is a heuristic.",
+        recheck: "If the row gains a line limit or a custom layout.")
     private static let systemTextField = Justification(
         reason: "System text field: scrolls its text horizontally instead of truncating.",
         recheck: "If the field becomes a multi-line or custom view.")
@@ -73,7 +79,8 @@ enum AuditAllowlist {
         _ auditType: XCUIAccessibilityAuditType,
         _ element: AuditAllowlistEntry.ElementMatch,
         _ configurations: Set<AuditConfiguration>,
-        _ justification: Justification
+        _ justification: Justification,
+        maxMatches: Int? = nil
     ) -> AuditAllowlistEntry {
         AuditAllowlistEntry(
             destination: destination,
@@ -83,7 +90,8 @@ enum AuditAllowlist {
             configurations: configurations,
             disposition: .acceptedLimitation,
             reason: justification.reason,
-            recheckWhen: justification.recheck
+            recheckWhen: justification.recheck,
+            maxMatches: maxMatches
         )
     }
 
@@ -168,6 +176,19 @@ enum AuditAllowlist {
         accepted(.seedDetail, "plantingPanel", .dynamicType,
                  .labelAndType(label: "Missed this year", type: .staticText),
                  [.lightDefault, .darkDefault], textStyle(".wbCaption (semibold, WBStatusChip)", "RecommendationPanel.swift:63 and WBComponents.swift:208")),
+        // Named for the first time by the 2026-11-24 dark-default run; earlier runs reported these as
+        // unresolved findings on this panel. The date's label changes daily, so it matches by identifier.
+        accepted(.seedDetail, "plantingPanel", .dynamicType, .identifier("journal.entryDate"),
+                 [.lightDefault, .darkDefault], textStyle(".wbMonoCaption (Font.system(.caption, design: .monospaced))", "EntityScopedJournalSection.swift:82")),
+        accepted(.seedDetail, "plantingPanel", .dynamicType,
+                 .labelAndType(label: "Tomatoes went in after a week of hardening off. Watered in with diluted fish emulsion.", type: .staticText),
+                 [.lightDefault, .darkDefault], textStyle(".wbCallout (Font.system(.callout))", "EntityScopedJournalSection.swift:86")),
+        accepted(.seedDetail, "plantingPanel", .textClipped,
+                 .labelAndType(label: "Tomatoes went in after a week of hardening off. Watered in with diluted fish emulsion.", type: .staticText),
+                 [.lightDefault, .darkDefault],
+                 Justification(
+                    reason: "Journal preview row: lineLimit(2) at EntityScopedJournalSection.swift:88 is intentional, and tapping the entry opens its full text.",
+                    recheck: "If the row stops linking to the full entry or loses its line limit.")),
         accepted(.addSeed, "scrolled", .dynamicType,
                  .labelAndType(label: "NOTES", type: .staticText),
                  [.lightDefault, .darkDefault], textStyle(".wbSectionLabel (WBSectionHeader)", "AddSeedView.swift:140")),
@@ -228,6 +249,11 @@ enum AuditAllowlist {
         accepted(.settings, "page.2", .dynamicType,
                  .labelAndType(label: "Frost dates estimated from the hardiness zone", type: .staticText),
                  [.lightDefault, .darkDefault], textStyle(".wbCaption", "SettingsView.swift:342")),
+        // The version line sits at the bottom of Settings, which paging reaches since 2026-11-24. Matched
+        // by identifier: its label carries the version and build, so it changes every release.
+        accepted(.settings, nil, .dynamicType, .identifier("settings.versionText"),
+                 [.lightDefault, .darkDefault],
+                 textStyle(".wbMonoCaption (Font.system(.caption, design: .monospaced))", "SettingsView.swift:349")),
         accepted(.settings, "page.2", .dynamicType,
                  .labelAndType(label: "U.S. Census Bureau", type: .staticText),
                  [.lightDefault, .darkDefault], textStyle(".wbBody", "SettingsView.swift:339")),
@@ -390,6 +416,23 @@ enum AuditAllowlist {
         triaged(.settings, .textClipped, .labelAndType(label: "Check iCloud account", type: .staticText),
                 "Label in a Button row wraps by default (no lineLimit); flagged at default size, so only a heuristic warning. Settings not core flow.",
                 "If the row gains a line limit or a custom layout."),
+        // Reached by paging since 2026-11-24. The light XXXL screenshot that day shows "Notifica-tions",
+        // "AI provider" and "API keys" wrapping onto further lines with nothing cut off. Dark XXXL flagged
+        // the same three rows that day; the row layout does not depend on appearance.
+        accepted(.settings, nil, .textClipped, .labelAndType(label: "Notifications", type: .staticText),
+                 [.lightAXXXL, .darkAXXXL], settingsRowWraps),
+        accepted(.settings, nil, .textClipped, .labelAndType(label: "AI provider", type: .staticText),
+                 [.lightAXXXL, .darkAXXXL], settingsRowWraps),
+        accepted(.settings, nil, .textClipped, .labelAndType(label: "API keys", type: .staticText),
+                 [.lightAXXXL, .darkAXXXL], settingsRowWraps),
+        // The Home location row's subtitle (homeLocationSummary, .wbCaption, no lineLimit). The light XXXL
+        // element screenshot on 2026-11-24 shows "55401 ·" and "Zone 5a" on two lines, the first under the
+        // navigation bar at that scroll position; nothing is cut off. Layout does not depend on appearance.
+        accepted(.settings, nil, .textClipped, .labelAndType(label: "55401 · Zone 5a", type: .staticText),
+                 [.lightAXXXL, .darkAXXXL],
+                 Justification(
+                    reason: "Home location subtitle (.wbCaption, no lineLimit) at SettingsView.swift:131: at XXXL it wraps onto a second line, and the audit flagged it while its first line sat under the navigation bar.",
+                    recheck: "If the subtitle gains a line limit or a custom layout.")),
         triaged(.settings, .textClipped, .labelAndType(label: "Locations", type: .staticText),
                 "Short row label with no lineLimit; wraps in list rows, so no information lost. Heuristic warning at default size.",
                 "If the row gains a line limit or a custom layout."),
@@ -474,6 +517,11 @@ enum AuditAllowlist {
         triaged(.addSeed, .textClipped, .unresolved,
                 "At axxxl the section headers, rows and placeholders wrap and scale fully in the screenshot; no information is lost or truncated.",
                 "If the element moves off palette text tokens or onto a new surface."),
+        accepted(.addSeed, "scrolled", .dynamicType, .unresolved, [.darkAXXXL],
+                 Justification(
+                    reason: "Since 2026-11-22 dark XXXL reports two Dynamic Type findings here with no element, in place of the accepted \"None\" and \"Tags\" rows (whose dark XXXL entries then go unused). Light XXXL resolves the same two findings to those rows in every run, and no Add Seed code changed after the passing 2026-11-19 audit. Why dark XXXL stopped resolving them is not known.",
+                    recheck: "If a later audit names an element for this finding, or reports a different count."),
+                 maxMatches: 2),
         triaged(.seedDetail, .contrast, .unresolved,
                 "No resolved element; planting-panel screenshots show muted/ink palette text (>=4.5:1) plus glass bar overlap. Nothing visibly low-contrast.",
                 "If a later audit names an element for this screen and type."),

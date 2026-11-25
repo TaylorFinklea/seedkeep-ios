@@ -81,6 +81,7 @@ struct EntityScopedJournalSection: View {
                 Text(formattedDate(entry.occurredOn))
                     .font(.wbMonoCaption)
                     .foregroundStyle(WBColor.muted)
+                    .accessibilityIdentifier("journal.entryDate")
                 Text(entry.body.isEmpty ? "no entries" : entry.body)
                     .font(.wbCallout)
                     .foregroundStyle(WBColor.ink)

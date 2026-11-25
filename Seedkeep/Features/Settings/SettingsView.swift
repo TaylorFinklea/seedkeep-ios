@@ -348,6 +348,8 @@ struct SettingsContent: View {
                         Text(versionText)
                             .font(.wbMonoCaption)
                             .foregroundStyle(WBColor.muted)
+                            // Stable across builds, unlike the label; the accessibility audit matches it.
+                            .accessibilityIdentifier("settings.versionText")
                     }
                 } header: {
                     WBSectionHeader("About")

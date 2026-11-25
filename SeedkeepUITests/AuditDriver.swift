@@ -182,6 +182,94 @@ final class AuditDriver {
     /// Starts a new scroll sequence, so a drag isn't compared with one made before leaving the screen.
     func resetScrollTracking() {
         lastDragResult = nil
+        seenContent = []
+        pagingStarted = false
+    }
+
+    /// Every element that has been wholly on screen on a page this sequence audited, by content (see
+    /// `contentKeys`). The screen the sequence starts from is not included: it was audited at `top`, but
+    /// that audit may have moved it.
+    private var seenContent: Set<String> = []
+
+    /// Whether this sequence has returned a page yet.
+    private var pagingStarted = false
+
+    /// Finds the next screen to audit: one that shows, wholly on screen, an element no audited page has
+    /// shown wholly. False at the end of the content.
+    ///
+    /// An audit at Accessibility XXXL relayouts the screen (its Dynamic Type check), and the scroll
+    /// position does not survive it: Today snaps back to about the same place after every audit, a few
+    /// points off each time, so neither "same screen as last time" nor exact positions can track
+    /// progress. Content can. After the first page, the screen the audit left is checked in place
+    /// first, so content there is not skipped by the next drag; then drags that show nothing new are
+    /// skipped. An element counts only once it is wholly on screen, so a row cut off at the edge, or
+    /// the last row at the bottom, still gets a page of its own. The end is a drag after which nothing
+    /// moved or changed. Bounded, so a screen that keeps snapping back cannot loop.
+    func scrollToUnseenContent() throws -> Bool {
+        let bounds = contentArea()
+        var before = try settledFingerprint()
+        if pagingStarted, claimUnseen(before, within: bounds) { return true }
+        pagingStarted = true
+        for _ in 0..<(Self.maxPages * 2) {
+            let (from, to) = try dragPoints(.down, contentTop: nil, shortStep: true)
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: XCUIGestureVelocity(rawValue: 900),
+                       thenHoldForDuration: 0.15)
+            let after = try settledFingerprint()
+            if Self.positions(after) == Self.positions(before),
+               Self.contentKeys(after) == Self.contentKeys(before) { return false }
+            if claimUnseen(after, within: bounds) { return true }
+            before = after
+        }
+        throw AuditFailure(description: "showed nothing new in \(Self.maxPages * 2) drags without reaching the end")
+    }
+
+    /// Where content shows uncovered: below the navigation bar and above the tab bar. Rows that pass
+    /// under either bar are not wholly visible, so they are not counted as seen there.
+    private func contentArea() -> CGRect {
+        let frame = window.frame
+        let navigationBar = app.navigationBars.firstMatch
+        let top = navigationBar.exists && !navigationBar.frame.isEmpty ? max(navigationBar.frame.maxY, frame.minY) : frame.minY
+        let bottom = min(visibleBottom(), frame.maxY)
+        return CGRect(x: frame.minX, y: top, width: frame.width, height: max(bottom - top, 0))
+    }
+
+    /// Records the screen's wholly visible elements as seen; true when any of them was new.
+    private func claimUnseen(_ fingerprint: [String], within bounds: CGRect) -> Bool {
+        let keys = Self.contentKeys(fingerprint, whollyWithin: bounds)
+        guard !keys.isSubset(of: seenContent) else { return false }
+        seenContent.formUnion(keys)
+        return true
+    }
+
+    /// A fingerprint without its label text, to tell whether the content moved. Lines are
+    /// `type|label|identifier|frame`; keeping the first field and the last two drops the label even
+    /// when it contains `|`. A label that changes on its own (Today's daylight panel) is not movement.
+    static func positions(_ fingerprint: [String]) -> [String] {
+        fingerprint.map { line in
+            let fields = line.split(separator: "|", omittingEmptySubsequences: false)
+            guard fields.count >= 4 else { return line }
+            return ([fields[0]] + fields.suffix(2)).joined(separator: "|")
+        }
+    }
+
+    /// What each element is, wherever it sits: `type|label|identifier`, with digits in the label
+    /// replaced by `#`, so a label that counts up while the audit runs ("N percent of daylight has
+    /// passed") stays the same element. With `bounds`, only elements whose frame lies wholly inside it;
+    /// an element larger than the screen never does, so it never counts.
+    static func contentKeys(_ fingerprint: [String], whollyWithin bounds: CGRect? = nil) -> Set<String> {
+        Set(fingerprint.compactMap { line in
+            var fields = line.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+            guard fields.count >= 4 else { return line }
+            let frame = fields.removeLast().split(separator: ",").compactMap { Double($0) }
+            if let bounds {
+                guard frame.count == 4,
+                      bounds.contains(CGRect(x: frame[0], y: frame[1], width: frame[2], height: frame[3]))
+                else { return nil }
+            }
+            let label = fields[1...(fields.count - 2)].joined(separator: "|")
+                .replacingOccurrences(of: "[0-9]+", with: "#", options: .regularExpression)
+            return [fields[0], label, fields[fields.count - 1]].joined(separator: "|")
+        })
     }
 
     /// The fingerprint once two snapshots in a row agree, so a bounce at the end of the content has
