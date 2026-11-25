@@ -12,7 +12,9 @@ stable identifiers), Settings row titles and home-location subtitle at XXXL
 unresolved pair (capped by the new `maxMatches`). Full run passed light/dark
 default and dark XXXL; light XXXL passed alone after the last entry. Gate
 25/176/1,453/1,468. Codex and Sonnet reviewed (four rounds). Named findings
-still vary between identical runs. Next: owner go-ahead to merge into `main`.
+still vary between identical runs. Merged into `main` (`ae2bc76`); release
+script passed the gate, archived and verified 1.0.0 (55) with Production
+CloudKit, and uploaded it to TestFlight (`7740405`). Not pushed.
 
 ## Track A A1–A7: Mac release path proven by a signed dry run (2026-11-22)
 
