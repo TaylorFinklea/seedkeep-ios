@@ -1,5 +1,19 @@
 # Current State
 
+## Track A A9: accessibility audit passes (2026-11-24)
+
+`d526fc5`: audit paging (`AuditDriver.scrollToUnseenContent`) tracks content
+wholly visible between the navigation and tab bars instead of scroll position,
+since each audit nudges Today back a few points and its daylight label changes
+on its own. Fuller coverage reached new findings, each accepted narrowly with
+code or screenshot evidence: Settings version line and journal date (new
+stable identifiers), Settings row titles and home-location subtitle at XXXL
+(wrap, nothing cut off), journal body text styles, and Add Seed's dark XXXL
+unresolved pair (capped by the new `maxMatches`). Full run passed light/dark
+default and dark XXXL; light XXXL passed alone after the last entry. Gate
+25/176/1,453/1,468. Codex and Sonnet reviewed (four rounds). Named findings
+still vary between identical runs. Next: owner go-ahead to merge into `main`.
+
 ## Track A A1–A7: Mac release path proven by a signed dry run (2026-11-22)
 
 Track A (`plans/2026-11-20-release-55.md`) A1–A7 landed: clean tree for
