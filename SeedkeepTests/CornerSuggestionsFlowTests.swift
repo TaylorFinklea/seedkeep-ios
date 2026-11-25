@@ -1,7 +1,6 @@
 import Testing
 import Foundation
 import SwiftData
-import UIKit
 @testable import Seedkeep
 import SeedkeepKit
 
@@ -77,13 +76,8 @@ struct CornerSuggestionsFlowTests {
 
     // MARK: - Stub helpers
 
-    private func makeImage() -> UIImage {
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        return UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8), format: format).image { ctx in
-            UIColor.white.setFill()
-            ctx.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
-        }
+    private func makeImage() -> PlatformImage {
+        PlatformImageFixtures.solid(red: 1, green: 1, blue: 1, size: CGSize(width: 8, height: 8))
     }
 
     // MARK: - (a) capture → rank: plant_now first
@@ -99,13 +93,13 @@ struct CornerSuggestionsFlowTests {
 
         let recs: [PlantSuggestionRanker.RecommendationInput] = [
             PlantSuggestionRanker.RecommendationInput(
-                catalogSeedID: "cat_tomato",
+                seedID: "flow_tomato",
                 verdict: "plant_now",
                 rangeStart: "2026-05-01",
                 rangeEnd: "2026-07-01"
             ),
             PlantSuggestionRanker.RecommendationInput(
-                catalogSeedID: "cat_pepper",
+                seedID: "flow_pepper",
                 verdict: "plant_soon",
                 rangeStart: "2026-06-01",
                 rangeEnd: "2026-08-01"
@@ -167,11 +161,11 @@ struct CornerSuggestionsFlowTests {
         let seedInputs = [sunflower, fern]
         let recs: [PlantSuggestionRanker.RecommendationInput] = [
             PlantSuggestionRanker.RecommendationInput(
-                catalogSeedID: "cat_sun", verdict: "plant_now",
+                seedID: "sun_seed", verdict: "plant_now",
                 rangeStart: "2026-05-01", rangeEnd: "2026-07-01"
             ),
             PlantSuggestionRanker.RecommendationInput(
-                catalogSeedID: "cat_fern", verdict: "plant_now",
+                seedID: "fern_seed", verdict: "plant_now",
                 rangeStart: "2026-05-01", rangeEnd: "2026-07-01"
             ),
         ]

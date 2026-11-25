@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import UIKit
 import SeedkeepKit
 import PhotosUI
 
@@ -15,7 +14,7 @@ final class CornerSuggestionsViewModel {
     // MARK: - State
 
     /// Captured thumbnail (ephemeral — discarded on dismiss).
-    private(set) var capturedImage: UIImage?
+    private(set) var capturedImage: PlatformImage?
 
     /// Cues computed from the image. Editable by the user.
     var cues: CornerCues = .unknown
@@ -35,10 +34,13 @@ final class CornerSuggestionsViewModel {
 
     // MARK: - Dependencies (injected for testability)
 
-    var analyze: (UIImage) async -> CornerCues
+    var analyze: (PlatformImage) async -> CornerCues
     var fetchSeeds: () -> [PlantSuggestionRanker.SeedInput]
+    /// Takes the owned seed IDs and returns one window per seed that has one.
     var fetchRecommendations: ([String]) async -> [PlantSuggestionRanker.RecommendationInput]
     var today: () -> Date
+    /// True when a home ZIP has its climate cached. Without one no seed has a window.
+    var hasHomeLocation: () -> Bool
 
     enum StalenessNote: Equatable {
         case none
@@ -49,21 +51,23 @@ final class CornerSuggestionsViewModel {
     // MARK: - Init
 
     init(
-        analyze: @escaping (UIImage) async -> CornerCues,
+        analyze: @escaping (PlatformImage) async -> CornerCues,
         fetchSeeds: @escaping () -> [PlantSuggestionRanker.SeedInput],
         fetchRecommendations: @escaping ([String]) async -> [PlantSuggestionRanker.RecommendationInput],
-        today: @escaping () -> Date = { Date() }
+        today: @escaping () -> Date = { Date() },
+        hasHomeLocation: @escaping () -> Bool = { true }
     ) {
         self.analyze = analyze
         self.fetchSeeds = fetchSeeds
         self.fetchRecommendations = fetchRecommendations
         self.today = today
+        self.hasHomeLocation = hasHomeLocation
     }
 
     // MARK: - Actions
 
     /// Called when the user picks or captures a photo.
-    func capture(image: UIImage) async {
+    func capture(image: PlatformImage) async {
         capturedImage = image
         isLoading = true
         defer { isLoading = false }
@@ -86,11 +90,18 @@ final class CornerSuggestionsViewModel {
 
     private func refreshSuggestions() async {
         let seeds = fetchSeeds()
-        let catalogIDs = seeds.compactMap(\.catalogID)
-        let recs = await fetchRecommendations(catalogIDs)
+        let recs = await fetchRecommendations(seeds.map(\.id))
         cachedRecs = recs
-        if recs.isEmpty && !catalogIDs.isEmpty {
+        // Windows are computed on the device from each seed's growing info and the home climate (N2), so the
+        // note keys on those, not on catalog links: no home ZIP asks for one; seeds with no window at all say so.
+        if seeds.isEmpty {
+            staleness = .none
+        } else if !hasHomeLocation() {
+            staleness = .noLocation
+        } else if recs.isEmpty {
             staleness = .staleRecs
+        } else {
+            staleness = .none
         }
         suggestions = PlantSuggestionRanker.rank(seeds: seeds, recommendations: recs, cues: cues, today: today())
     }
@@ -130,9 +141,11 @@ struct CornerSuggestionsView: View {
                 .padding(.horizontal, HerbSpace.gutter)
                 .padding(.bottom, 32)
             }
-            .background(VellumBackground())
+            .background(WBScreenBackground())
             .navigationTitle("Corner suggestions")
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
@@ -154,14 +167,14 @@ struct CornerSuggestionsView: View {
     @ViewBuilder
     private var thumbnailSection: some View {
         if let img = viewModel.capturedImage {
-            Image(uiImage: img)
+            Image(platformImage: img)
                 .resizable()
                 .scaledToFill()
                 .frame(height: 180)
                 .clipShape(.rect(cornerRadius: 8))
                 .overlay(
                     RoundedRectangle(cornerRadius: 8)
-                        .strokeBorder(HerbColor.vellumDk, lineWidth: 0.5)
+                        .strokeBorder(WBColor.line2, lineWidth: 0.5)
                 )
                 .padding(.top, 8)
         }
@@ -170,10 +183,7 @@ struct CornerSuggestionsView: View {
     @ViewBuilder
     private var cueChipsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("DETECTED CONDITIONS")
-                .font(HerbFont.smallCaps(size: 9))
-                .tracking(1.6)
-                .foregroundStyle(HerbColor.sepia)
+            WBSectionHeader("DETECTED CONDITIONS")
 
             HStack(spacing: 8) {
                 ExposureChip(selection: Binding(
@@ -193,14 +203,16 @@ struct CornerSuggestionsView: View {
                 Spacer()
             }
 
-            if viewModel.staleness == .staleRecs {
+            if viewModel.staleness == .noLocation {
+                RecommendationPanel.needsLocation
+            } else if viewModel.staleness == .staleRecs {
                 HStack(alignment: .top, spacing: 6) {
                     Image(systemName: "exclamationmark.circle")
                         .font(.caption)
-                        .foregroundStyle(HerbColor.ochre)
-                    Text("Planting windows may be stale — ranking on season + library.")
-                        .font(HerbFont.bodyItalic(size: 11))
-                        .foregroundStyle(HerbColor.inkSoft)
+                        .foregroundStyle(WBColor.warn)
+                    Text("No planting windows for these seeds yet — ranking on season + library.")
+                        .font(.wbCaption)
+                        .foregroundStyle(WBColor.muted)
                 }
             }
         }
@@ -225,21 +237,11 @@ struct CornerSuggestionsView: View {
 
     @ViewBuilder
     private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "leaf")
-                .font(.system(size: 32))
-                .foregroundStyle(HerbColor.sepia.opacity(0.6))
-            Text("No active seeds")
-                .font(HerbFont.display(size: 20))
-                .foregroundStyle(HerbColor.ink)
-            Text("Add seeds to your library to get ranked suggestions here.")
-                .font(HerbFont.bodyItalic(size: 12))
-                .foregroundStyle(HerbColor.inkSoft)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 24)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 48)
+        WBEmptyState(
+            title: "No active seeds",
+            message: "Add seeds to your library to get ranked suggestions here.",
+            systemImage: "leaf"
+        )
     }
 
     private var loadingOverlay: some View {
@@ -247,10 +249,10 @@ struct CornerSuggestionsView: View {
             ProgressView()
                 .progressViewStyle(.circular)
                 .controlSize(.large)
-                .tint(HerbColor.sepia)
+                .tint(WBColor.accent)
             Text("Reading the corner…")
-                .font(HerbFont.bodyItalic(size: 13))
-                .foregroundStyle(HerbColor.inkSoft)
+                .font(.wbFootnote)
+                .foregroundStyle(WBColor.muted)
         }
         .padding(24)
         .background(.regularMaterial, in: .rect(cornerRadius: 12))
@@ -286,54 +288,50 @@ private struct SuggestionCard: View {
                 verdictDot
                 Text(suggestion.displayName)
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(HerbColor.ink)
+                    .foregroundStyle(WBColor.ink)
                     .lineLimit(1)
                 Spacer()
                 Button {
                     onPlant()
                 } label: {
                     Text("Plant")
-                        .font(HerbFont.smallCaps(size: 10))
-                        .tracking(1.4)
-                        .foregroundStyle(.white)
+                        .font(.wbCaption.weight(.semibold))
+                        .foregroundStyle(WBColor.accentInk)
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(HerbColor.sepia, in: .capsule)
+                        .frame(minHeight: WBMetrics.minTouchTarget)
+                        .background(WBColor.accent, in: .capsule)
+                        .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
             }
 
             if suggestion.hasNoWindowData {
                 Text("No window data — ranked on packet age")
-                    .font(HerbFont.bodyItalic(size: 11))
-                    .foregroundStyle(HerbColor.inkSoft)
+                    .font(.wbCaption)
+                    .foregroundStyle(WBColor.muted)
             } else if let rangeStart = suggestion.rangeStart, let rangeEnd = suggestion.rangeEnd {
                 HStack(spacing: 6) {
                     verdictBadge
                     Text("·")
                         .font(.caption)
-                        .foregroundStyle(HerbColor.inkFaint)
+                        .foregroundStyle(WBColor.faint)
+                        .accessibilityHidden(true)
                     Text("\(formatDate(rangeStart)) – \(formatDate(rangeEnd))")
                         .font(.caption)
-                        .foregroundStyle(HerbColor.inkSoft)
+                        .foregroundStyle(WBColor.muted)
                 }
             } else {
                 verdictBadge
             }
         }
-        .padding(12)
-        .background(HerbColor.vellumHi, in: .rect(cornerRadius: 8))
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(HerbColor.vellumDk, lineWidth: 0.5)
-        )
+        .wbPanel(padding: 12)
     }
 
     @ViewBuilder
     private var verdictDot: some View {
         if let verdict = suggestion.verdict {
             Circle()
-                .fill(verdictColor(verdict))
+                .fill(WBColor.verdict(verdict))
                 .frame(width: 9, height: 9)
         }
     }
@@ -341,21 +339,7 @@ private struct SuggestionCard: View {
     @ViewBuilder
     private var verdictBadge: some View {
         if let verdict = suggestion.verdict {
-            Text(verdictLabel(verdict))
-                .font(HerbFont.smallCaps(size: 9))
-                .tracking(1.2)
-                .foregroundStyle(verdictColor(verdict))
-        }
-    }
-
-    private func verdictColor(_ verdict: String) -> Color {
-        switch verdict {
-        case "plant_now":  return HerbColor.verdictNow
-        case "plant_soon": return HerbColor.verdictSoon
-        case "too_early":  return HerbColor.verdictEarly
-        case "late":       return HerbColor.verdictClose
-        case "too_late":   return HerbColor.verdictMiss
-        default:           return HerbColor.inkFaint
+            WBStatusChip(verdictLabel(verdict), tone: .verdict(verdict))
         }
     }
 
@@ -366,7 +350,7 @@ private struct SuggestionCard: View {
         case "too_early":  return "Too early"
         case "late":       return "Window closing"
         case "too_late":   return "Missed this year"
-        default:           return "Checking…"
+        default:           return "No window"
         }
     }
 
@@ -407,16 +391,16 @@ private struct ExposureChip: View {
                 Image(systemName: "sun.max")
                     .font(.caption)
                 Text(selection.displayLabel)
-                    .font(HerbFont.smallCaps(size: 10))
-                    .tracking(1.2)
+                    .font(.wbCaption.weight(.semibold))
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 9))
+                    .font(.caption2)
             }
-            .foregroundStyle(HerbColor.ink)
+            .foregroundStyle(WBColor.ink)
             .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(HerbColor.vellumDk.opacity(0.3), in: .capsule)
-            .overlay(Capsule().strokeBorder(HerbColor.vellumDk, lineWidth: 0.5))
+            .frame(minHeight: WBMetrics.minTouchTarget)
+            .background(WBColor.panel, in: .capsule)
+            .overlay(Capsule().strokeBorder(WBColor.line, lineWidth: 1))
+            .contentShape(.capsule)
         }
         .buttonStyle(.plain)
     }
@@ -443,16 +427,16 @@ private struct OpennessChip: View {
                 Image(systemName: "leaf")
                     .font(.caption)
                 Text(selection.displayLabel)
-                    .font(HerbFont.smallCaps(size: 10))
-                    .tracking(1.2)
+                    .font(.wbCaption.weight(.semibold))
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 9))
+                    .font(.caption2)
             }
-            .foregroundStyle(HerbColor.ink)
+            .foregroundStyle(WBColor.ink)
             .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(HerbColor.vellumDk.opacity(0.3), in: .capsule)
-            .overlay(Capsule().strokeBorder(HerbColor.vellumDk, lineWidth: 0.5))
+            .frame(minHeight: WBMetrics.minTouchTarget)
+            .background(WBColor.panel, in: .capsule)
+            .overlay(Capsule().strokeBorder(WBColor.line, lineWidth: 1))
+            .contentShape(.capsule)
         }
         .buttonStyle(.plain)
     }

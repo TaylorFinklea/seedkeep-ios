@@ -36,13 +36,9 @@
 	<key>KeychainService</key>
 	<string>$(KEYCHAIN_SERVICE)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Seedkeep needs the camera to scan seed-packet barcodes and capture front/back photos for AI catalog extraction.</string>
+	<string>Seedkeep uses the camera to photograph seed packets so it can read their details.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Seedkeep can attach photos from your library to seed entries.</string>
-	<key>SeedkeepAPIHost</key>
-	<string>$(SEEDKEEP_API_HOST)</string>
-	<key>SeedkeepAPIScheme</key>
-	<string>$(SEEDKEEP_API_SCHEME)</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Spectral-Light.ttf</string>
@@ -61,7 +57,7 @@
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
-		<string></string>
+		<string>LaunchBackground</string>
 	</dict>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

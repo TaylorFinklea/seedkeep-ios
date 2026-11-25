@@ -44,6 +44,9 @@ struct PhotoByteStoreTests {
         for ref in refs {
             #expect(!FileManager.default.fileExists(atPath: ref.url.path))
         }
+        // N3: the legacy transfer directory is removed, not recreated empty.
+        let transfer = PhotoByteStore.rootDirectory(lifetime: .transferWorkspace, householdID: hid)
+        #expect(!FileManager.default.fileExists(atPath: transfer.path))
     }
 
     @Test("purgeRecord clears PendingUploads + PhotoCache but leaves TransferWorkspace untouched")
@@ -121,6 +124,40 @@ struct PhotoByteStoreTests {
         #expect(first.url == second.url)
         #expect(FileManager.default.fileExists(atPath: first.url.path))
         try store.removeAll()
+    }
+
+    @Test("writes preserve the current file across directory URL representations",
+          arguments: [PhotoByteStore.Lifetime.pendingUploads, .cache])
+    func directoryRepresentationsPreserveWrites(lifetime: PhotoByteStore.Lifetime) throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("photo-store-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let real = root.resolvingSymlinksInPath().appendingPathComponent("real", isDirectory: true)
+        try fm.createDirectory(at: real, withIntermediateDirectories: true)
+        let alias = root.appendingPathComponent("alias", isDirectory: true)
+        try fm.createSymbolicLink(at: alias, withDestinationURL: real)
+        let roots = [
+            real.appendingPathComponent("canonical", isDirectory: true),
+            alias.appendingPathComponent("symlink", isDirectory: true),
+            URL(fileURLWithPath: "relative", isDirectory: true, relativeTo: real),
+            URL(fileURLWithPath: real.path + "/./dot", isDirectory: true)
+        ]
+        for directory in roots {
+            let store = PhotoByteStore(lifetime: lifetime, householdID: "synthetic", directory: directory)
+            let bytes = Data("first".utf8)
+            let first = try store.write(bytes, for: "seedPhoto:1")
+            #expect(try Data(contentsOf: first.url) == bytes)
+            let same = try store.write(bytes, for: "seedPhoto:1")
+            #expect(first.url == same.url)
+            #expect(try Data(contentsOf: same.url) == bytes)
+            let neighbor = try store.write(Data("neighbor".utf8), for: "seedPhoto:10")
+            let next = try store.write(Data("second".utf8), for: "seedPhoto:1")
+            #expect(try Data(contentsOf: next.url) == Data("second".utf8))
+            #expect(!fm.fileExists(atPath: first.url.path))
+            #expect(try Data(contentsOf: neighbor.url) == Data("neighbor".utf8))
+            #expect(try fm.contentsOfDirectory(atPath: directory.path).count == 2)
+        }
     }
 
     // MARK: - env + household namespacing
@@ -220,104 +257,6 @@ struct PhotoByteStoreTests {
 
         #expect(ref != nil)
         #expect(PhotoByteStore(lifetime: .cache, householdID: hid).data(for: recordName) == bytes)
-    }
-
-    @Test(
-        "a post-cutover photo marker requires a delivered transfer asset",
-        arguments: [SeedkeepRecordType.seedPhoto, .journalEntryPhoto]
-    )
-    func transferSnapshotRequiresMarkedAsset(_ type: SeedkeepRecordType) throws {
-        let hid = "hh-\(UUID().uuidString)"
-        defer { try? PhotoByteStore.purgeHousehold(hid) }
-        let recordName = type == .seedPhoto
-            ? SeedkeepRecordNames.seedPhoto("missing-transfer-asset")
-            : SeedkeepRecordNames.journalEntryPhoto("missing-transfer-asset")
-        let photo = photoRecord(recordName: recordName, householdID: hid, type: type)
-        photo["assetSHA256"] = "declared-but-not-delivered" as CKRecordValue
-
-        #expect(throws: PhotoAssetSyncError.self) {
-            try AccountDeletionTransferAssetStager(householdID: hid).snapshot([photo])
-        }
-    }
-
-    @Test("an asset without its roster marker fails closed")
-    func transferSnapshotRejectsUnmarkedAsset() throws {
-        let hid = "hh-\(UUID().uuidString)"
-        let recordName = SeedkeepRecordNames.seedPhoto("unmarked-asset")
-        let sourceURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("account-deletion-unmarked-\(UUID().uuidString).jpg")
-        try Data("unmarked".utf8).write(to: sourceURL, options: .atomic)
-        defer {
-            try? FileManager.default.removeItem(at: sourceURL)
-            try? PhotoByteStore.purgeHousehold(hid)
-        }
-        let photo = photoRecord(recordName: recordName, householdID: hid)
-        photo["asset"] = CKAsset(fileURL: sourceURL)
-
-        #expect(throws: PhotoAssetSyncError.self) {
-            try AccountDeletionTransferAssetStager(householdID: hid).snapshot([photo])
-        }
-    }
-
-    @Test(
-        "an unmarked legacy photo remains an accepted metadata-only shell",
-        arguments: [SeedkeepRecordType.seedPhoto, .journalEntryPhoto]
-    )
-    func transferSnapshotAllowsUnmarkedLegacyShell(_ type: SeedkeepRecordType) throws {
-        let hid = "hh-\(UUID().uuidString)"
-        defer { try? PhotoByteStore.purgeHousehold(hid) }
-        let recordName = type == .seedPhoto
-            ? SeedkeepRecordNames.seedPhoto("legacy-shell")
-            : SeedkeepRecordNames.journalEntryPhoto("legacy-shell")
-        let photo = photoRecord(recordName: recordName, householdID: hid, type: type)
-
-        let snapshot = try AccountDeletionTransferAssetStager(householdID: hid).snapshot([photo])
-
-        #expect(snapshot.records.map(\.recordID.recordName) == [recordName])
-        #expect(snapshot.assetHashes.isEmpty)
-    }
-
-    @Test("the declared hash marks roster membership but observed bytes remain the verifier")
-    func transferSnapshotHashesObservedBytes() throws {
-        let hid = "hh-\(UUID().uuidString)"
-        let recordName = SeedkeepRecordNames.seedPhoto("observed-hash")
-        let sourceURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("account-deletion-observed-\(UUID().uuidString).jpg")
-        let bytes = Data("observed-transfer-bytes".utf8)
-        try bytes.write(to: sourceURL, options: .atomic)
-        defer {
-            try? FileManager.default.removeItem(at: sourceURL)
-            try? PhotoByteStore.purgeHousehold(hid)
-        }
-        let photo = photoRecord(recordName: recordName, householdID: hid)
-        photo["asset"] = CKAsset(fileURL: sourceURL)
-        photo["assetSHA256"] = "deliberately-wrong" as CKRecordValue
-        let expectedHash = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
-
-        let snapshot = try AccountDeletionTransferAssetStager(householdID: hid).snapshot([photo])
-        let observedHash = snapshot.assetHashes[
-            AssetRef(recordName: recordName, field: "asset")]
-
-        #expect(observedHash == expectedHash)
-        #expect(observedHash != photo["assetSHA256"] as? String)
-    }
-
-    @Test("a marked transfer asset whose file disappeared fails closed")
-    func transferSnapshotRejectsUnreadableMarkedAsset() throws {
-        let hid = "hh-\(UUID().uuidString)"
-        let recordName = SeedkeepRecordNames.seedPhoto("unreadable-transfer-asset")
-        let sourceURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("account-deletion-unreadable-roster-\(UUID().uuidString).jpg")
-        try Data("gone".utf8).write(to: sourceURL, options: .atomic)
-        let photo = photoRecord(recordName: recordName, householdID: hid)
-        photo["asset"] = CKAsset(fileURL: sourceURL)
-        photo["assetSHA256"] = "declared" as CKRecordValue
-        try FileManager.default.removeItem(at: sourceURL)
-        defer { try? PhotoByteStore.purgeHousehold(hid) }
-
-        #expect(throws: PhotoAssetSyncError.self) {
-            try AccountDeletionTransferAssetStager(householdID: hid).snapshot([photo])
-        }
     }
 
     @Test("confirmed upload promotion copies pending bytes to cache before removing the only copy")

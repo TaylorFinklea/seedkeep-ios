@@ -23,8 +23,12 @@ struct LocationsView: View {
 
     var body: some View {
         listContent
+            .wbForm()
+            .accessibilityIdentifier("screen.locations")
             .navigationTitle("Locations")
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar { toolbarContent }
             .alert("New location", isPresented: $showingAdd) {
                 TextField("Name", text: $newName)
@@ -41,10 +45,10 @@ struct LocationsView: View {
     @ViewBuilder
     private var listContent: some View {
         if activeLocations.isEmpty {
-            ContentUnavailableView(
-                "no locations yet",
-                systemImage: "tray",
-                description: Text("Add the spots where seeds physically live so you can find them again.")
+            WBEmptyState(
+                title: "No locations yet",
+                message: "Add the spots where seeds physically live so you can find them again.",
+                systemImage: "tray"
             )
         } else {
             List {
@@ -64,16 +68,20 @@ struct LocationsView: View {
         } label: {
             HStack {
                 Text(loc.name)
+                    .foregroundStyle(WBColor.ink)
                 Spacer()
-                Image(systemName: "pencil").foregroundStyle(HerbColor.inkFaint)
+                Image(systemName: "pencil")
+                    .foregroundStyle(WBColor.faint)
+                    .accessibilityHidden(true)
             }
         }
         .buttonStyle(.plain)
+        .accessibilityHint("Rename")
     }
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .platformTrailing) {
             Button {
                 newName = ""
                 showingAdd = true
@@ -101,7 +109,6 @@ struct LocationsView: View {
                 sortOrder: activeLocations.count,
                 householdID: appEnv.activeGardenHouseholdID ?? household.id
             )
-            Task { try? await appEnv.sync.flushPending() }
         } catch {
             appEnv.surfaceError(error)
         }
@@ -112,7 +119,6 @@ struct LocationsView: View {
         guard !trimmed.isEmpty, let id = renamingID else { return }
         do {
             try appEnv.sync.enqueueUpdateLocation(id: id, name: trimmed, sortOrder: nil)
-            Task { try? await appEnv.sync.flushPending() }
         } catch {
             appEnv.surfaceError(error)
         }
@@ -128,6 +134,5 @@ struct LocationsView: View {
                 appEnv.surfaceError(error)
             }
         }
-        Task { try? await appEnv.sync.flushPending() }
     }
 }

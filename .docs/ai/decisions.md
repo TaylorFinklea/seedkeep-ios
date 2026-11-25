@@ -260,9 +260,368 @@
 
 **Rationale**: Record identity survives cursor advancement, while temporary asset URLs do not. A small durable retry roster preserves forward progress for the batch without silently abandoning photo bytes, and the generation/epoch fences preserve the existing account-switch privacy boundary.
 
+## 2026-10-20 — The iCloud account is the identity; no Seedkeep server (N1)
+
+**Context**: The Fly server was stopped on 2026-10-15, and the owner chose an Apple-only app (umbrella `decisions.md` [2026-10-20]). Garden data already lived in CloudKit, but sign-in, `/api/me` and the server-minted household ID (which names the zone `seedkeep-<householdID>`) still gated entry.
+
+**Decision**:
+- `AuthController` resolves the iCloud user (`CKContainer.userRecordID()`) and the user's own household from CloudKit zones. It still publishes `.signedIn(user:household:)`; a shared garden stays the participant marker.
+- Existing installs rebind their cached server identity to the iCloud user in place, crash-safely, keeping household ID, cursors, markers and pending writes. Nothing is wiped unless the iCloud user is confirmed different, or the user confirms a chooser discard. A chooser discard uses a narrower garden-switch eraser that keeps device-only recovery items.
+- A new account with no garden gets a household ID derived from its iCloud user record name, so devices bootstrapping together converge. Ambiguity (several gardens, a missing device garden, an unavailable shared garden, own plus one shared garden) is always a chooser, never a guess.
+- CloudKit work runs only on a verified identity with no paused account-deletion checkpoint (`AppEnvironment.canUseCloudKit`). It stops at pass boundaries when that changes. Share adoption re-checks the identity and a pending-share epoch after every await.
+- The server is unreachable by construction: `SeedkeepClient` uses a refusing transport, and server-only features are gated off and hidden (`ServerRetirement`).
+
+**Alternatives considered**: Keep Sign in with Apple as a gesture (no benefit without a server); a pointer record naming the active garden (needs a CloudKit schema deploy, and cannot pick between legacy zones); recency-based zone adoption (cannot prove which zone is current).
+
+**Rationale**: CloudKit already held the data. Making the iCloud account the identity removes the last server dependency without a schema change and without touching existing users' data.
+
+## 2026-10-20 — On-device climate, recommendations and scanning (N2)
+
+**Context**: With the server retired (N1), home location, planting windows, packet scanning and random pick had no backend.
+
+**Decision**:
+- Bundle a ZIP → coordinates + USDA zone table (built from the server's `zip_locations.csv` by `scripts/build-climate-resources.py`) and a zone → frost-date table. Home location is ZIP only, offline, stored per device.
+- Port the server's rule baseline and projection to Swift exactly, computed on read per seed from its growing-info snapshot and the user's local date. Drop the AI fallback and the unreviewed extension calendars.
+- Scans save locally; both packet photos become seed photos with stable IDs, through scoped, resumable staging.
+
+**Alternatives considered**: CoreLocation (needs a permission prompt; ZIP is enough); keeping the server catalog for barcode lookup (needs a server); persisting recommendations in `LocalRecommendation` (stale by design; it stays unused until N3 removes it).
+
+**Rationale**: Everything these features need fits on the device. The same inputs give the same windows as the server, without hosting.
+
+## 2026-10-20 — Workbench components, contrast rules and a debug sample garden (R2a)
+
+**Context**: The owner chose one look, Workbench everywhere, with no Herbarium flourishes (umbrella `decisions.md` [2026-10-20]). Herbarium fonts never scaled with Dynamic Type, and its colours mixed status and text.
+
+**Decision**:
+- Live screens use `Font.wb*` (built on system text styles) and the `WB*` components. Herbarium code stays compiled until N3, only in dead files, hidden features and the screens R2b migrates. `HerbSpace` counts as layout and stays until N3.
+- Text is `WBColor.ink` or `muted`. Verdict and warn colours mark icons, dots and bars, never text. Interactive labels may use `accent`. `faint` is decoration only.
+- Touch targets use `WBMetrics.minTouchTarget`: 44pt on iOS, intrinsic size on Mac.
+- The planting chart compares the user's local day, read in Gregorian and rebuilt at UTC midnight (`RecommendationPanel.plannedDay`), with its UTC anchor. That's the day the picker shows and the day that's saved, whatever the system calendar.
+- A `#if DEBUG` sample-garden mode (`-SeedkeepFixture`) gives screenshot runs an in-memory garden with CloudKit off. It fails closed outside a debug, non-test run, and the release archive check rejects it.
+
+**Alternatives considered**: Keeping Herbarium on iPhone (the owner chose one look); restyling everything in one phase (Sol judged it too large, so R2 is split into R2a, R2b and R2c); screenshotting against the owner's real garden (personal data, and it needs a signed iCloud build).
+
+**Rationale**: Text that scales and readable contrast are release requirements. Shared components keep the three phases consistent, and the sample garden makes visual review repeatable.
+
+## 2026-10-20 — Settings replaces the You tab; one Seeds model on every size (R2b)
+
+**Context**: You held two live rows and a link to Settings; its server-era rows were already hidden. The iPhone Seeds grid kept its own search, grouping and counts in the view, with no tests, while iPad and Mac used R1's tested table model.
+
+**Decision**:
+- The compact tabs are Today, Seeds, Garden, Journal and Settings (`AppEnvironment.AppTab`). Both interfaces render `NavigationStack { SettingsContent() }` for Settings. YouView stays compiled but unreferenced until N3.
+- The compact Seeds list uses `SeedTableRow` and R1's search. Its counts follow the search on every size. Its titles match iPad and Mac (Wishlist, Archived).
+- Loading states use `AppEnvironment.isSyncingForDisplay`, an observed count of CloudKit passes plus the coordinator's flag. The legacy `sync.isSyncing` never turns on in the CloudKit path.
+- At accessibility text sizes, side-by-side layouts (the daylight readings, due rows, seed rows, and the state filter as a menu) switch on `dynamicTypeSize.isAccessibilitySize`. `ViewThatFits` doesn't work for segmented controls, whose text doesn't grow.
+
+**Alternatives considered**: Keeping You as a slim tab (two rows don't justify a tab); a separate iPhone list model (it would drift from R1's); `ViewThatFits` for every fallback (it misjudges segmented controls).
+
+**Rationale**: Fewer roots, one tested model for seeds, and loading states that reflect the sync that actually runs.
+
+## 2026-10-20 — Appearance, device preferences and contrast as tests (R2c)
+
+**Context**: R2c turned on dark mode with a Light / Dark / System override, and its sample-garden screenshots needed real settings and notifications left alone.
+
+**Decision**:
+- The appearance (`seedkeep.appearance`) is a per-device preference, never synced. A view modifier at each window root applies it; `@AppStorage` on the `App` struct didn't re-render the scene.
+- `DevicePreferences.store` is the one place this device's preferences live (the appearance, the What's New baseline, the notification toggles). Sample-garden mode uses the fixture suite and never touches the system notification center.
+- Colours come from one `WBPalette` table, and tests check WCAG contrast for the real combinations, not just the tokens.
+- The bed canvas is a to-scale drawing, so its text stops growing at `xxxLarge`. Each name stays in VoiceOver and in the events list. It's the only Dynamic Type cap in the app.
+- On iPad, a Seeds layout too narrow for the table and the inspector starts with the inspector closed. Mac keeps the user's inspector state.
+
+**Alternatives considered**: syncing the appearance through CloudKit (people expect it per device); scaling canvas labels without limit (they covered the plantings at accessibility sizes); the inspector rule on Mac too (most Mac windows would start without it).
+
+**Rationale**: Dark mode and large text should work without surprises, and a fixture session must never change a developer's real device.
+
+## 2026-10-21 — Garden grid editing limits (R3 G2)
+
+**Context**: R3 replaced the bed canvas with a square-foot grid and new New/Edit bed sheets, without changing the sync path or the CloudKit schema.
+
+**Decision**:
+- A stored bed size can't be cleared. `UpdateBedInput` has no explicit null, and plain nil means "unchanged", so clearing a size blocks Save with an explanation. A new bed, or a bed with no stored size, can stay blank (no grid).
+- "Place in bed" in Add Planting may pick a square that already holds a planting. Painting and Move refuse such a square, but "empty square" is a local UI rule (sync allows several plantings per square), and adding a harvest or note to a planted square is normal. The picker shows and speaks what the square holds.
+- The sample garden keeps its ZIP's real frost dates; only its frost-flagged sowing's date follows the launch day.
+
+**Alternatives considered**: an explicit null for bed sizes (`.some(nil)`, as planting events already use for `completed_at`), which changes the encoded patch, coalescing and the push path; refusing occupied squares in Add Planting.
+
+**Rationale**: R3's invariant is no sync or schema change. Clearing a size is rare and can follow as its own change.
+
+## 2026-10-21 — CSV import safety and Mac Settings scope (R4)
+
+**Context**: R4 added a bulk CSV import that writes into a shared CloudKit garden, and a Mac Settings window outside the main window's scope handling.
+
+**Decision**:
+- One import runs per app (`SeedCSVImportCenter`), never orphaned by leaving the screen. It plans off the main actor and writes in short slices. Between slices it checks the garden and a fingerprint of every seed (id, `updatedAt`, deleted flag, identity fields), so any edit by any device forces a fresh preview. Each update also re-checks its target by id.
+- Matching needs all four identity columns. Without them every row adds a seed, and the preview warns about re-importing after an interruption (the ledger is in memory).
+- All-empty rows (`,,,`) and whitespace-only lines are skipped. Spreadsheets append them.
+- `activeGardenHouseholdID` is observable across share adoption and leaving (`participantMarkerRevision`). The Mac Settings window keys its stack on it, so a garden change drops stale screens and drafts.
+- A stored "Hosted" AI choice reads as Free (on-device), as before.
+
+**Alternatives considered**: refusing all-empty rows as errors; a per-create identity re-check instead of a whole-garden fingerprint; a sync apply-generation counter (exact, but it touches the sync code).
+
+**Rationale**: an import must not duplicate or overwrite seeds because of edits from another device in the meantime, and the checks have to stay cheap enough for a 5,000-row file.
+
+## 2026-10-22 — Dead UI removed; correction-outcome reminders go too (N3 U)
+
+**Context**: N3 retires the server. Slice U removes the screens and flows that only the server or the catalog-correction feature could reach.
+
+**Decision**:
+- The correction-outcome reminder goes with its Settings toggle. `CatalogCorrectionNotifier`, the catalog ping code in `NotificationsCenter` and `Names.swift` are deleted. The toggle controlled only those pings, so keeping them would leave outcome notifications with no switch.
+- `SyncEngine.upsertCatalogCorrections` no longer posts or cancels notifications, and its `isInitialSync` flag is gone. Rows still land locally until slice T removes the pull.
+- `CatalogFieldBounds` (the iOS mirror of the server's bounds), its `fieldBounds.canonical.json` resource and its parity test are deleted. Nothing reads them once the sheet is gone; the server keeps its own copy.
+
+**Alternatives considered**: keeping the notifier and removing only the toggle, which would leave the pings on with no way to turn them off.
+
+**Rationale**: the outcomes come from corrections filed on the server, which is being retired. Removing the switch and the pings together keeps the notification settings honest.
+
 ## Beads retired (2026-09-29)
 
 Beads (`bd`) is no longer used. The cross-repo backlog lives in
 `~/git/seedkeep/.docs/ai/roadmap.md`; this repo's older standalone Beads
 backlog is archived in `beads-archive.jsonl` and its Backlog section here.
 Earlier entries that mention Beads are historical.
+
+## [2026-10-22] N3 A: delete leftover deletion files at launch, no classification
+
+**Context**: Account deletion and garden transfer were removed with the server. Older builds could leave checkpoint JSON in `Application Support/AccountDeletion` and staged photo bytes in `HouseholdSync/TransferWorkspace`; N1 paused CloudKit while any checkpoint existed. A first design classified each checkpoint and erased the local store for some, but Sol showed that was unsafe without a guard against re-creating a deleted CloudKit zone (the coordinator re-provisions missing zones).
+
+**Decision**: The owner confirmed no device ever started a deletion or transfer (umbrella decision 2026-10-22). `LegacyAccountDeletionCleanup` deletes both folders at launch, whatever they contain, before identity resolution. No erase, no identity or garden change; checkpoints no longer pause CloudKit. It is best effort, retried next launch, and inert under XCTest and in sample-garden mode. `PhotoByteStore.purgeHousehold` removes the legacy transfer folder without recreating it.
+
+**Alternatives considered**: Classify checkpoints and erase or pause per role and phase (rejected: unsafe without the zone guard, and moot given the owner's answer); keep the quarantine until N2-E (rejected: no device needs it).
+
+**Rationale**: Simplest safe behaviour for the real device population. The general "never recreate a zone this device has seen deleted" guard lands in N2-E.
+
+## [2026-10-22] N3 T1: what deleting the server sync left behind
+
+**Context**: T1 deleted `SeedkeepClient` and the server sync. Production already ran CloudKit-only, so the deletions were meant to change no live behaviour.
+
+**Decision**:
+- Where a method had a server branch and a CloudKit branch (JournalStore, SyncEngine photo upload/fetch), the CloudKit body is kept as is, rather than adding a new error for the flag-off case.
+- `SyncEngine.enqueue*` no longer create `LocalPendingWrite` rows. The model and existing rows stay; nothing reads or sends them.
+- `JournalStore.refresh` stays as a no-op, so the Journal's pull-to-refresh and `.task` calls are unchanged.
+- The pet depart RPC and its wilted/departed notifications are gone. They had been gated off since N1, and pets are hidden.
+- The `seedkeep.serverURL` and `seedkeep.cachedTier` UserDefaults values are no longer read and are not cleaned up.
+- `KeychainTokenStore` has no default account. `legacyBearerTokenAccount = "bearer-token"` names the item the legacy rebind deletes, and a test pins it.
+- The flag collapse (`cloudKitHouseholdSyncEnabled`, `serverGardenFeaturesRestricted`, `SEEDKEEP_TEST_CLOUDKIT_ON`) moves from F to T2, so the tests move to the CloudKit path once.
+
+**Alternatives considered**: Keep the flag-off branches until F (rejected: they describe a configuration no user can reach, and would be migrated twice).
+
+**Rationale**: The smallest deletion that keeps every shipping path identical. The pre-N3 store fixture (generated at c632a33) guards the on-disk store against later model removals.
+
+## [2026-10-22] N3 T2: tests run the shipping CloudKit path through a coordinator factory
+
+**Context**: Until T2 the unit-test host defaulted `FeatureFlags.cloudKitHouseholdSyncEnabled` to OFF, a configuration no shipping build could reach, and the full suite ran only in that mode. With the flag removed, a test with a verified identity would build a real `HouseholdCloudCoordinator` and reach CloudKit.
+
+**Decision**: `AppEnvironment` builds its coordinators through `CloudCoordinatorFactory`. The app uses `.live`; `makeForTesting` requires an explicit factory (no default), and tests pass `FakeCloudCoordinators`, which builds coordinators over the fake engine with no provisioner and no state URL and records what it built. The flag, its stored kill-switch and `SEEDKEEP_TEST_CLOUDKIT_ON` are gone; `ProductionPathTests` always compiles. Under unit tests a coordinator's one-time migration marker still lives in `UserDefaults.standard`, so suites that build coordinators remove the markers for every household they built.
+
+**Alternatives considered**: Keep the OFF default for tests and add an ON lane (rejected: it tests a mode no user has); give `makeForTesting` a default factory (rejected: a test could fall back to live CloudKit by accident).
+
+**Rationale**: The tests now exercise the code users run, and the required factory argument makes reaching real CloudKit from a test a compile error rather than a convention.
+
+## [2026-10-22] N3 F: the release verifier forbids Sign in with Apple; zero transport is checked on the built app
+
+**Context**: F removed the last server configuration: the `SeedkeepAPI*` Info.plist keys and the Sign in with Apple entitlement. `scripts/verify-release-archive.sh` required that entitlement, so every release would have failed. The contract asked for a structural "zero server transport" test.
+
+**Decision**: The release verifier now fails an archive that carries `com.apple.developer.applesignin`, as it already did for `aps-environment`. `ZeroServerTransportTests` runs in the hosted app on iOS and macOS: the app's Info.plist (checked to be the app's, by its `KeychainService` key) has no `SeedkeepAPI` key or server host, and the app executable and the dylibs beside it carry no `fly.dev` or `seedkeep-server` string. Entitlements are checked only on signed archives, because gate builds are unsigned. A scan save's "stays local" proof is now that structural test plus "no `LocalPendingWrite` rows". The Sign in with Apple App ID capability is removed by the owner (runbook).
+
+**Alternatives considered**: A source grep for server names (rejected: it checks text, not what ships); checking entitlements in the unit test (rejected: the unsigned test host has none to read).
+
+**Rationale**: The checks run against what ships, and a release cannot regain the entitlement unnoticed.
+
+
+## [2026-11-05] N2-E guard authority, journal lifetime and local copy policy
+
+**Context**: G1 and G2 landed before the website experiment; G3 resumes the
+approved October 22 contract. This records their implementation choices and
+the owner's accepted copy behavior. G3 is local commit `cf64db0`; automated
+results and remaining acceptance limits are in the contract's Results.
+`seedkeep-ios-eee` tracks this resumption; accessibility triage remains open
+as `seedkeep-ios-65p`.
+
+**Decision**:
+- The account-keyed guard binding is authoritative over cached identity and
+  participant defaults. Resolve the verified account and any different-account
+  wipe before repairing defaults. A cleared binding retains the cached local-
+  store owner until a successor bind or complete wipe commits; it routes to
+  fresh discovery and never reopens the cleared cached garden. A newer binding
+  supersedes an older open
+  journal's target; never replay an obsolete target.
+- A completed or superseded journal stays until a later launch confirms the
+  defaults against the latest binding. A kept copy also waits for its creation
+  grant to be consumed. An open failed journal stays durable for retry.
+- Discard clears the binding and then re-runs session resolution, which can
+  select an existing garden, show the chooser or grant a fresh garden ID.
+- Quiesce and await scan resumption and weather refresh before journal effects.
+  Account/store replacement must cancel and await journal tasks before erasing
+  local data. The originating identity transition supplies a synchronous
+  validity permit, checked immediately after the wait before destructive
+  effects. Execution must validate verified account and scope ownership
+  after suspension; unfinished journals continue to fence writes after failure.
+- A failed gone-record commit fences that account/garden in memory for the
+  process. It does not block another account using the same shared garden ID.
+- Permission and ambiguous save failures hold the current send pass and retain
+  queued records for a later pass, without a permanent retry cap. They do not
+  prove deletion. Creation abandonment has its separate three-in-24-hours cap.
+- During Keep and silent re-home, seed and journal photo rows with absent or
+  hash-invalid local bytes are dropped in the same SwiftData save as row
+  re-homing. The choice-screen missing count uses the same eligibility rule.
+  The kept garden does not retain a missing-photo placeholder. Enumeration
+  errors stop copying before its checkpoint; they never mean an empty photo
+  list. Inventory errors keep Keep disabled and offer a count retry.
+  Pending recovery entries still present locally use their actual source
+  households for photo copying and the same unavailable-photo disclosure.
+  Missing children are deleted in the save that moves their parent and marks
+  the recovery item shared. Private/kept and unrelated recovery items stay;
+  snapshot-only items do not imply orphan photos.
+- After Keep or Discard of a shared garden, that ID stays retired for this
+  account on this device, including after another invitation. Discovery,
+  stale chooser results and both platform share-adoption paths must enforce
+  it before replacing the current garden. Retirement is local, not synced.
+- Initial launch resume preserves a silent re-home already started by legacy
+  binding. True account/binding and journal start/end transitions invalidate
+  epochs; launch resumption adds no redundant invalidation over that journal.
+
+**Rationale**: A deleted garden must not be resurrected, partial copy work must
+not admit competing writes, and a journal for one account must never mutate
+another account's local store. The seven owner-accepted residual limits remain
+in the contract. This does not add in-app deletion of all iCloud data.
+
+## [2026-11-05] Resume project-local task tracking without importing the archive
+
+The current working agreement restores Beads for actionable tracking. A fresh
+embedded project-local Dolt store is local-only with no remote; the retired
+20-row export and older Markdown roadmap are preserved without import. Earlier
+tracker retirement and issue statuses remain historical. The umbrella roadmap
+continues to hold product direction; Beads holds current actionable work.
+
+## [2026-11-09] Match navigation shortcuts to sidebar order
+
+The owner reported that ⌘4 and ⌘5 were opposite to the visible sidebar order
+and requested numbered hints while holding Command. The historical choice
+that kept Journal on ⌘4 is superseded: Today, Seeds, Garden, Windows and
+Journal use ⌘1 through ⌘5 in displayed order. Settings keeps its separate ⌘,
+window. The shared Go-menu mapping also supplies the Mac sidebar hints.
+
+On Mac, SwiftUI modifier-key handling reveals the numbers while Command is
+held in the active window. Scene/window inactivity and disappearance clear
+the hints; no event monitor, new permission or global keyboard setting is
+needed. Other sidebar content, selection behavior and seed-count labels stay
+as before. Verification and limits are recorded in the R5 local acceptance plan.
+
+## [2026-11-09] Bridge successful numeric edits until the row feed catches up
+
+A traced Mac table race cleared a successful draft before SwiftData delivered
+the updated row. The old fallback then entered the text binding as a new
+draft and masked the saved value. The window's existing `SeedEditing` object
+now receives the current row projection and retains a normalized, confirmed
+save until that row acknowledges it or a superseding row arrives. Genuine
+active input wins over this handoff value. Unchanged native setter echoes
+are no-ops; changed input remains editable.
+
+Undo/redo releases pending handoffs, including an undo coalesced before a row
+feed update. Cancel retains a successful save while dropping only active
+input. Scope reset and departing rows clear the corresponding transient
+state. Writes and their garden fence continue through the existing writer.
+Regression tests and real sample-app Return/Escape/blur/undo/redo checks are
+recorded in the R5 acceptance plan.
+
+## [2026-11-16] Roshar test without backup or pre-upgrade comparison
+
+The owner explicitly waived the recent-backup prerequisite for this device
+test and approved the prepared in-place update despite unknown old source,
+iCloud environment/account comparison and recovery state. When the old app
+could not pass Apple sign-in, the owner separately approved proceeding if a
+pre-upgrade garden baseline was unavailable. Temporary Sel-only direction
+was superseded by explicit Roshar availability; Sel was left stopped.
+
+These are bounded test decisions, not permission to uninstall/clear data,
+choose Reset/Keep/Discard, edit a garden, switch accounts or release. They
+do not establish data preservation or waive release acceptance. The observed
+post-update/relaunch samples and the unresolved photo are recorded in
+`plans/2026-11-16-roshar-update-check.md`.
+
+## [2026-11-16] Preserve the current photo file by directory-entry name
+
+`PhotoByteStore.write` compares candidate filenames within its one enumerated
+directory, rather than comparing complete URL objects. Foundation can return
+equivalent file locations using unequal URL representations; the old cleanup
+could therefore remove the file it had just published. Standardization alone
+did not cover every tested symlink case. Filename comparison preserves the
+current content-addressed file while removing prior versions for that record.
+Production environment/lifetime/household paths remain the default; a scoped
+internal directory seam supports isolated real-filesystem regression tests.
+
+The owner authorized this fix and its Sel test. Focused cache tests passed on
+iOS/Mac, and the original Sel photo rendered with matching persistent bytes
+across a controlled relaunch. Code/artifact/device evidence received separate
+native Terra review. Detailed results and limits are in
+`plans/2026-11-16-photo-loading-diagnosis.md`; work is tracked by
+`seedkeep-ios-8ii`. This does not change photo rows, the deleted-garden contract
+or release approval boundaries.
+
+## [2026-11-17] Sort row indices while preserving table comparison rules
+
+The Seeds table precomputes its sort values as before, but sorts original-array
+indices instead of moving complete `SeedTableRow` snapshots. The synchronous
+call keeps the input array unchanged and projects complete rows at the end.
+Indices and keys live only for that call; no cross-call cache or data-model
+change is introduced. Localized comparison, blanks-last rules, comparator
+priority and ascending ID ties remain in place.
+
+The owner approved resolving the timing gate under `seedkeep-ios-219`.
+Paired warm synthetic measurements supported the smaller sort representation;
+the original 1,000-seed workload and 50 ms assertion remain unchanged. The
+measurements do not prove historical failure cause or general load reliability.
+Actual focused/main checks and their limitations are recorded in
+`plans/2026-11-17-seed-table-timing.md`.
+
+## [2026-11-17] Keep the strict timing check separate from functional concurrency
+
+The R1 1,000-seed workload remains a mandatory, one-shot, under-50-ms wall-clock
+check. A dedicated XCTest case runs before Swift Testing in the tested SDK's
+harness, while functional tests retain their parallel execution. The existing
+ten-row warmup now initializes mapping and both sort paths; the measured full
+workload and strict assertion are unchanged. This measures warmed operations,
+not first-use latency, and does not replace the separate manual scroll check.
+
+App gates require positive counts from both frameworks so a lone benchmark
+cannot mask missing functional tests; package-mode count behavior remains as
+before. Earlier failed checks remain in the timing report, and their historical
+cause is not inferred. Source and gate reviews plus actual framework counts
+and final validation are recorded in `plans/2026-11-17-seed-table-timing.md`.
+
+## [2026-11-17] Use OS 27 evidence for the current compatibility pass
+
+After the minimum-OS preflight found only OS 27 environments and limited
+local storage, the owner answered “os 27 is good enough.” This pass therefore
+uses the existing OS 27 regression/runtime evidence and 26.0 build/link
+metadata. The declared iOS/macOS 26.0 floors remain unchanged; actual OS 26
+execution is untested and is not represented as passing. No runtime download,
+VM, cache cleanup or floor change is part of this decision. Broader R5 and
+release approval remain separate. Evidence: `plans/2026-11-17-minimum-os-26.md`.
+
+## [2026-11-17] Raise application minimums to OS 27
+
+The owner explicitly requested “make min os27,” superseding the preceding
+decision to retain 26.0 floors. XcodeGen now sets iOS/iPadOS 27.0 and macOS
+27.0 for the application and generated app/test configurations. Reusable
+Swift-package floors and valid API/model availability checks remain unchanged;
+OCR fallback still applies when structured extraction is unavailable.
+
+OS 26 application runtime acceptance is no longer required for the supported
+range. This is a compatibility change, not broader R5 or release approval.
+Product rationale: umbrella `decisions.md` (2026-11-17). Verification:
+`plans/2026-11-17-minimum-os-27.md` (`seedkeep-ios-k97.13`).
+
+## [2026-11-18] Keep audit route safeguards scoped to the observed failure paths
+
+Journal entry and API Keys can report hittable rows with only a thin strip
+below navigation/search chrome. The audit now requires a usable tap region
+and uses bounded discovery/positioning within the reported viewport for those
+two routes. Existing screenshot-driver defaults remain unchanged. Recovery
+checks that a child actually opened before attempting to leave it.
+
+The older navigation aborts did not reproduce in the instrumented baseline;
+the exact historical cause stays unproven. Current runtime evidence supports
+the safeguards and complete observed manifest reachability. No product-layout
+change or finding suppression follows from uncertain audit samples. Results:
+`plans/2026-11-18-a11y-navigation.md` (`seedkeep-ios-65p.2`).

@@ -4,17 +4,14 @@ import SeedkeepKit
 
 /// Manual-entry sheet for adding a new seed packet. Used both as the
 /// "+" tap (no prefill) and as the post-scan confirmation screen
-/// (prefilled from a catalog hit or AI extraction; see `Prefill`).
+/// (prefilled from an on-device or BYOK extraction; see `Prefill`).
 struct AddSeedView: View {
-    /// Pre-fill source. `.catalog` populates fields from a confirmed
-    /// catalog match; `.extraction` populates them from server-side AI
-    /// vision (Hosted tier); `.preExtraction` populates them from
-    /// on-device extraction (Free / BYOK tier). All three render a
-    /// review banner so the user knows what they're spot-checking.
+    /// Pre-fill source. `.localExtraction` populates the fields from an
+    /// on-device (Free) or BYOK extraction. The scan's two photos are staged
+    /// under `scanID` and attach to the seed when it saves (N2).
     enum Prefill: Equatable {
-        case catalog(barcode: String?, CatalogSeedDTO)
-        case extraction(WireResponses.ExtractionResult, barcode: String?)
-        case preExtraction(WireResponses.PreExtractedResult, barcode: String?)
+        case localExtraction(scanID: UUID, fields: WireResponses.ExtractionFields,
+                             binding: ScanPhotoStaging.ScanBinding?)
     }
 
     let prefill: Prefill?
@@ -45,29 +42,19 @@ struct AddSeedView: View {
     @State private var notes: String = ""
     @State private var source: SeedSource = .store
 
-    @State private var catalogID: String?
+    /// Chooses the seed ID up front and creates the seed once, so a retry after a partial save
+    /// finishes that seed and never creates a second one.
+    @State private var saveSession = SeedSaveSession()
+    /// Mirrors `saveSession.seedCreated` for the view (the session is not observed).
+    @State private var seedCreated = false
     @State private var saving = false
     @State private var saveError: String?
     @State private var didApplyPrefill = false
 
     var body: some View {
         NavigationStack {
+            // The navigation title names the screen; there is no second in-content heading.
             Form {
-                Section {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(prefill == nil ? "Lay a new packet" : "Confirm specimen")
-                            .font(HerbFont.smallCaps(size: 10))
-                            .tracking(2)
-                            .foregroundStyle(HerbColor.sepia)
-                            .textCase(.uppercase)
-                        Text(prefill == nil ? "Add seed" : "Specimen review")
-                            .font(HerbFont.display(size: 30))
-                            .foregroundStyle(HerbColor.ink)
-                    }
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
-                    .listRowSeparator(.hidden)
-                }
                 if prefill != nil {
                     Section { prefillBanner }
                 }
@@ -79,26 +66,33 @@ struct AddSeedView: View {
                         Text("Saved").tag(SeedState.saved)
                         Text("Archive").tag(SeedState.archived)
                     }
+                    .wbAccessibilityPickerStyle()
                 } header: {
-                    Rubric(text: "lifecycle")
+                    WBSectionHeader("lifecycle")
                 }
 
                 Section {
-                    TextField("Name (e.g. Cherokee Purple)", text: $name)
+                    TextField("Name (e.g. Cherokee Purple)", text: $name, prompt: Text("Name (e.g. Cherokee Purple)").foregroundStyle(WBColor.muted))
+                        #if os(iOS)
                         .textInputAutocapitalization(.words)
-                    TextField("Variety (optional)", text: $variety)
+                        #endif
+                    TextField("Variety (optional)", text: $variety, prompt: Text("Variety (optional)").foregroundStyle(WBColor.muted))
+                        #if os(iOS)
                         .textInputAutocapitalization(.words)
-                    TextField("Company (e.g. Baker Creek)", text: $company)
+                        #endif
+                    TextField("Company (e.g. Baker Creek)", text: $company, prompt: Text("Company (e.g. Baker Creek)").foregroundStyle(WBColor.muted))
+                        #if os(iOS)
                         .textInputAutocapitalization(.words)
+                        #endif
                 } header: {
-                    Rubric(text: "identity")
+                    WBSectionHeader("identity")
                 }
 
                 if state != .wishlist {
                     Section {
                         Stepper("\(packetCount) packet\(packetCount == 1 ? "" : "s")", value: $packetCount, in: 0...100)
                     } header: {
-                        Rubric(text: "quantity")
+                        WBSectionHeader("quantity")
                     }
                 }
 
@@ -109,6 +103,7 @@ struct AddSeedView: View {
                             Text(loc.name).tag(Optional(loc.id))
                         }
                     }
+                    .wbAccessibilityPickerStyle()
                     if !activeTags.isEmpty {
                         NavigationLink {
                             TagPickerView(tags: activeTags, selection: $selectedTagIDs)
@@ -117,12 +112,12 @@ struct AddSeedView: View {
                                 Text("Tags")
                                 Spacer()
                                 Text(selectedTagIDs.isEmpty ? "None" : "\(selectedTagIDs.count) selected")
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(WBColor.muted)
                             }
                         }
                     }
                 } header: {
-                    Rubric(text: "storage")
+                    WBSectionHeader("storage")
                 }
 
                 Section {
@@ -132,37 +127,66 @@ struct AddSeedView: View {
                         Text("Gift").tag(SeedSource.gift)
                         Text("Swap").tag(SeedSource.swap)
                     }
+                    .wbAccessibilityPickerStyle()
                     YearField(year: $yearPacked)
                 } header: {
-                    Rubric(text: "provenance")
+                    WBSectionHeader("provenance")
                 }
 
                 Section {
                     TextField("Notes", text: $notes, axis: .vertical)
                         .lineLimit(3...6)
                 } header: {
-                    Rubric(text: "notes")
+                    WBSectionHeader("notes")
                 }
 
                 if let saveError {
                     Section {
-                        Text(saveError)
-                            .font(.footnote)
-                            .foregroundStyle(HerbColor.rose)
+                        Label {
+                            Text(saveError)
+                                .font(.wbFootnote)
+                                .foregroundStyle(WBColor.ink)
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle")
+                                .foregroundStyle(WBColor.warn)
+                                .accessibilityHidden(true)
+                        }
                     }
                 }
             }
-            .vellumForm()
+            .wbForm()
+            .accessibilityIdentifier("screen.addSeed")
+            // Once the seed exists, its details are fixed; only Retry (finish the save) remains.
+            .disabled(seedCreated)
             .navigationTitle(prefill == nil ? "Add seed" : "Confirm seed")
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear { applyPrefillIfNeeded() }
+            #endif
+            .onAppear {
+                // The save belongs to the account and garden the scan started under, or, for a
+                // manual add, the one the sheet opens under (V1). A scan without a binding never
+                // saves: the session reports a scope change.
+                if case .localExtraction(_, _, let scanBinding)? = prefill {
+                    saveSession.bind(scanBinding)
+                } else {
+                    saveSession.bind(appEnv.scanBinding)
+                }
+                applyPrefillIfNeeded()
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                        .disabled(saving)
+                    Button("Cancel") {
+                        // An unsaved scan's staged photos go with it. Once the seed exists they stay,
+                        // so the photos can still attach at the next launch.
+                        if !seedCreated, let scanID {
+                            ScanPhotoStaging.discard(scanID: scanID)
+                        }
+                        dismiss()
+                    }
+                    .disabled(saving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { Task { await save() } }
+                    Button(seedCreated ? "Retry" : "Save") { Task { await save() } }
                         .disabled(saving || !canSave)
                 }
             }
@@ -183,11 +207,15 @@ struct AddSeedView: View {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// The scan whose photos attach to this seed, when the sheet was opened from a scan.
+    private var scanID: UUID? {
+        if case .localExtraction(let scanID, _, _)? = prefill { return scanID }
+        return nil
+    }
+
     /// Surfaces the horticultural data the extractor pulled out of the
-    /// packet photos so the user can review *what* will land in the
-    /// global catalog before they hit Save. Read-only — these fields
-    /// belong to the catalog entry, not the per-household seed, and
-    /// editing the catalog is a Phase 2 moderation flow.
+    /// packet photos so the user can review it before they hit Save. It is
+    /// saved with this seed as its growing info (N2).
     @ViewBuilder
     private var extractedGrowingInfoSection: some View {
         if let fields = extractedFields, Self.hasAnyExtracted(fields) {
@@ -229,18 +257,19 @@ struct AddSeedView: View {
                     LabeledContent("Hardiness zones", value: zones)
                 }
             } header: {
-                Rubric(text: "growing info (extracted)")
+                WBSectionHeader("growing info (extracted)")
             } footer: {
-                Text("Surfaced from the packet. Will be added to the shared catalog so other households who scan the same packet get an instant match.")
+                Text("Read from the packet photos. Saved with this seed.")
+                    .font(.wbFootnote)
+                    .foregroundStyle(WBColor.muted)
             }
         }
     }
 
     private var extractedFields: WireResponses.ExtractionFields? {
         switch prefill {
-        case .extraction(let result, _): return result.extraction
-        case .preExtraction(let result, _): return result.extraction
-        case .catalog, .none: return nil
+        case .localExtraction(_, let fields, _): return fields
+        case .none: return nil
         }
     }
 
@@ -325,23 +354,12 @@ struct AddSeedView: View {
     @ViewBuilder
     private var prefillBanner: some View {
         switch prefill {
-        case .catalog:
-            HerbBanner(
-                severity: .success,
-                title: "Pre-filled from catalog",
-                message: "Review and confirm."
-            )
-        case .extraction(let result, _):
-            HerbBanner(
+        case .localExtraction(_, let fields, _):
+            WBBanner(
                 severity: .info,
-                title: "AI-extracted from photos",
-                message: "Please review. Reviewer score: \(String(format: "%.2f", result.review.score)) — \(result.decision.status)"
-            )
-        case .preExtraction(let result, _):
-            HerbBanner(
-                severity: .info,
-                title: "Extracted on-device",
-                message: "Please review. Self-confidence: \(String(format: "%.2f", result.review.score)) — \(result.decision.status)"
+                title: "Read from the packet",
+                message: fields.self_confidence.map { "Please review. Self-confidence: \(String(format: "%.2f", $0))" }
+                    ?? "Please review."
             )
         case .none:
             EmptyView()
@@ -352,24 +370,11 @@ struct AddSeedView: View {
         guard !didApplyPrefill, let prefill else { return }
         didApplyPrefill = true
         switch prefill {
-        case .catalog(_, let cat):
-            name = cat.common_name
-            variety = cat.variety ?? ""
-            company = cat.company ?? ""
-            notes = cat.instructions ?? ""
-            catalogID = cat.id
-        case .extraction(let result, _):
-            name = result.extraction.common_name ?? ""
-            variety = result.extraction.variety ?? ""
-            company = result.extraction.company ?? ""
-            notes = result.extraction.instructions ?? ""
-            catalogID = result.catalog_seed_id
-        case .preExtraction(let result, _):
-            name = result.extraction.common_name ?? ""
-            variety = result.extraction.variety ?? ""
-            company = result.extraction.company ?? ""
-            notes = result.extraction.instructions ?? ""
-            catalogID = result.catalog_seed_id
+        case .localExtraction(_, let fields, _):
+            name = fields.common_name ?? ""
+            variety = fields.variety ?? ""
+            company = fields.company ?? ""
+            notes = fields.instructions ?? ""
         }
     }
 
@@ -378,14 +383,12 @@ struct AddSeedView: View {
         saveError = nil
         defer { saving = false }
 
-        guard case .signedIn(_, let household) = appEnv.auth.state else {
+        guard case .signedIn = appEnv.auth.state else {
             saveError = "Not signed in."
             return
         }
 
-        let activeGardenHouseholdID = appEnv.activeGardenHouseholdID ?? household.id
-        let input = SeedkeepClient.CreateSeedInput(
-            catalog_id: catalogID,
+        let input = CreateSeedInput(
             state: state,
             packet_count: state == .wishlist ? 0 : packetCount,
             location_id: locationID,
@@ -399,72 +402,48 @@ struct AddSeedView: View {
         )
 
         do {
-            let local = try appEnv.sync.enqueueCreateSeed(input, householdID: activeGardenHouseholdID)
-            if let snapshot = buildGrowingInfoSnapshot(), snapshot.hasAny {
-                try? appEnv.sync.setLocalGrowingInfo(seedID: local.id, snapshot: snapshot)
-            }
-            if let inferredType = inferredCustomType() {
-                try? appEnv.sync.setLocalCustomType(seedID: local.id, type: inferredType)
-            }
+            // A retry after a partial save finishes the seed that exists. It never creates a second one.
+            defer { seedCreated = saveSession.seedCreated }
+            try await saveSession.save(
+                input,
+                scanID: scanID,
+                snapshot: buildGrowingInfoSnapshot(),
+                customType: inferredCustomType(),
+                writer: appEnv.sync,
+                current: { [appEnv] in appEnv.scanBinding }
+            )
             // Dismiss immediately — the seed is in local SwiftData, the user
-            // sees it in Library right away, and the server push happens
-            // in the background. Previously this `await`-ed flushPending()
-            // which serially drains EVERY queued write, causing the
-            // confirm-seed screen to hang multi-seconds whenever older
-            // pending writes were still in the queue (logged 7945ms freeze).
-            Task { try? await appEnv.sync.flushPending() }
+            // sees it in Library right away.
+            dismiss()
+        } catch is SeedSaveSession.ScopeChanged {
+            // The account or garden changed under the sheet: its scan is discarded, and it closes.
+            appEnv.surfaceMessage(ScanPhotoStaging.scopeChangedNotice)
             dismiss()
         } catch {
-            saveError = error.localizedDescription
+            saveError = !saveSession.seedCreated
+                ? error.localizedDescription
+                : "The seed is saved, but part of it is not: \(error.localizedDescription). Tap Retry to finish."
         }
     }
 
     /// Default type guess for a freshly-added seed. Pulls from the
-    /// extraction or catalog `common_name` because that's the canonical
-    /// "what crop is this" value (e.g. "Pepper", "Tomato"). The user can
-    /// always override it later in the detail view.
+    /// extraction's `common_name`, the canonical "what crop is this" value
+    /// (e.g. "Pepper", "Tomato"). The user can always override it later in
+    /// the detail view.
     private func inferredCustomType() -> String? {
         switch prefill {
-        case .catalog(_, let cat):
-            return cat.common_name.trimmedNonEmpty
-        case .extraction(let result, _):
-            return result.extraction.common_name?.trimmedNonEmpty
-        case .preExtraction(let result, _):
-            return result.extraction.common_name?.trimmedNonEmpty
+        case .localExtraction(_, let fields, _):
+            return fields.common_name?.trimmedNonEmpty
         case .none:
             return nil
         }
     }
 
-    /// Builds the local snapshot from whichever prefill source we have.
-    /// Returns nil for manual entries with no extraction or catalog data.
+    /// Builds the local snapshot from the extraction. Returns nil for manual entries.
     private func buildGrowingInfoSnapshot() -> GrowingInfoSnapshot? {
         switch prefill {
-        case .catalog(_, let cat):
-            return GrowingInfoSnapshot(
-                scientific_name: cat.scientific_name,
-                life_cycle: cat.life_cycle,
-                sun_requirement: cat.sun_requirement,
-                frost_tolerance: cat.frost_tolerance,
-                sow_method: cat.sow_method,
-                seed_depth_inches: cat.seed_depth_inches,
-                days_to_germinate_min: cat.days_to_germinate_min,
-                days_to_germinate_max: cat.days_to_germinate_max,
-                days_to_maturity_min: cat.days_to_maturity_min,
-                days_to_maturity_max: cat.days_to_maturity_max,
-                soil_temp_min_f: cat.soil_temp_min_f,
-                soil_temp_max_f: cat.soil_temp_max_f,
-                plant_spacing_inches: cat.plant_spacing_inches,
-                row_spacing_inches: cat.row_spacing_inches,
-                hardiness_zone_min: cat.hardiness_zone_min,
-                hardiness_zone_max: cat.hardiness_zone_max,
-                viability_years: cat.viability_years,
-                instructions: cat.instructions
-            )
-        case .extraction(let result, _):
-            return Self.snapshot(from: result.extraction)
-        case .preExtraction(let result, _):
-            return Self.snapshot(from: result.extraction)
+        case .localExtraction(_, let fields, _):
+            return Self.snapshot(from: fields)
         case .none:
             return nil
         }
@@ -518,7 +497,9 @@ private struct TagPickerView: View {
             .buttonStyle(.plain)
         }
         .navigationTitle("Tags")
+        #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
+        #endif
     }
 }
 

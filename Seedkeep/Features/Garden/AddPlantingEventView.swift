@@ -30,22 +30,28 @@ struct AddPlantingEventView: View {
            sort: \.customName, order: .forward)
     private var seeds: [LocalSeed]
 
+    @Query(filter: #Predicate<LocalPlantingEvent> { $0.deletedAt == nil })
+    private var bedEvents: [LocalPlantingEvent]
+
     @State private var kind: PlantingEventKind = .sowing
     @State private var plannedFor: Date = Date()
     @State private var selectedBedID: String?
     @State private var selectedSeedID: String?
     @State private var notes: String = ""
     @State private var hasPosition: Bool = false
-    @State private var xFeet: Double = 1
-    @State private var yFeet: Double = 1
+    /// The square picked on the bed's grid; the planting is placed at its centre.
+    @State private var pickedSquare: GridSquare?
     @State private var saving = false
     @State private var error: String?
 
-    /// Cached recommendation for the currently selected seed's catalog ID.
-    @State private var localRecommendation: LocalRecommendation?
-
     /// WeatherKit-refined recommendation for the currently selected seed.
     @State private var refinedRecommendation: RefinedRecommendation?
+
+    /// The planning window for the selected seed, computed on this device. Read on every render, so it follows the
+    /// day, the seed's growing info and the home location.
+    private var localRecommendation: PlantingRecommendation? {
+        selectedSeed.flatMap { appEnv.recommendations.recommendation(for: $0) }
+    }
 
     var body: some View {
         NavigationStack {
@@ -57,18 +63,20 @@ struct AddPlantingEventView: View {
                 notesSection
                 errorSection
             }
-            .vellumForm()
+            .wbForm()
             .navigationTitle("Plan event")
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar { toolbarContent }
             .onAppear {
                 if selectedBedID == nil { selectedBedID = bedID }
                 if selectedSeedID == nil { selectedSeedID = prefillSeedID }
                 if let date = prefillDate { plannedFor = date }
-                Task { await refreshRecommendationForSelection() }
             }
-            .onChange(of: selectedSeedID) { _, _ in
-                Task { await refreshRecommendationForSelection() }
+            .onChange(of: selectedBedID) { _, _ in pickedSquare = nil }
+            .task(id: refinementKey) {
+                await refreshRefinement()
             }
         }
     }
@@ -82,26 +90,53 @@ struct AddPlantingEventView: View {
                 }
             }
             // Strict window check: when the chosen date sits outside the
-            // recommendation's outdoor window we tint the DatePicker and
-            // append a caption row.  Information only — Save remains enabled
+            // recommendation's outdoor window we append a warning caption row
+            // (the warn colour stays on its icon).  Information only — Save remains enabled
             // (a power-user planning a late succession shouldn't be blocked).
             DatePicker("Planned for", selection: $plannedFor, displayedComponents: .date)
-                .tint(outOfWindowMessage != nil ? HerbColor.ochre : HerbColor.sepia)
-                .foregroundStyle(outOfWindowMessage != nil ? HerbColor.ochre : Color.primary)
+                .tint(WBColor.accent)
+                .foregroundStyle(WBColor.ink)
             if let msg = outOfWindowMessage {
                 Label {
                     Text(msg)
-                        .font(.caption)
-                        .foregroundStyle(HerbColor.ochre)
+                        .font(.wbCaption)
+                        .foregroundStyle(WBColor.ink)
                 } icon: {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(HerbColor.ochre)
+                        .foregroundStyle(WBColor.warn)
                         .font(.caption)
                 }
             }
+            if let frost = frostSentence {
+                Label {
+                    Text(frost)
+                        .font(.wbCaption)
+                        .foregroundStyle(WBColor.ink)
+                } icon: {
+                    Image(systemName: "snowflake")
+                        .foregroundStyle(WBColor.warn)
+                        .font(.caption)
+                        .accessibilityHidden(true)
+                }
+                .accessibilityIdentifier("addPlanting.frostWarning")
+                Text(FrostCheck.estimateNote)
+                    .font(.wbFootnote)
+                    .foregroundStyle(WBColor.muted)
+            }
         } header: {
-            Rubric(text: "action")
+            WBSectionHeader("action")
         }
+    }
+
+    /// The frost warning for the chosen seed, kind and date, from the home climate's frost dates. Nil unless
+    /// the check flags it, so the row appears only when there is a risk to show.
+    private var frostSentence: String? {
+        FrostCheck.sentence(
+            plannedFor: Self.yyyymmdd(plannedFor),
+            kind: kind.rawValue,
+            seed: selectedSeed,
+            climate: appEnv.preferences.homeClimate
+        )
     }
 
     // MARK: - Out-of-window detection
@@ -165,22 +200,20 @@ struct AddPlantingEventView: View {
                 }
             }
         } header: {
-            Rubric(text: "where + what")
+            WBSectionHeader("where + what")
         }
     }
 
     /// Recommendation section. Shows `RecommendationPanel` (which conveys
-    /// both the planting window and any frost-risk verdict) when the selected
-    /// seed has a catalog link. Includes a "Use recommended date" affordance
-    /// that sets the DatePicker to the recommendation's `rangeStart`.
+    /// both the planting window and any frost-risk verdict) when a seed is
+    /// selected. Includes a "Use recommended date" affordance that sets the
+    /// DatePicker to the recommendation's `rangeStart`.
     ///
-    /// The frost-warning concern from the old `frostWarningSection` is now
-    /// communicated by the panel's verdict (e.g. `too_early` when the user
-    /// is before the window, which the server derives from the home ZIP's
-    /// frost dates). No separate frost-date logic is needed client-side.
+    /// The panel's verdict covers the planting window (computed from the home ZIP's frost dates). A frost
+    /// flag on the chosen date is shown separately, in `actionSection`.
     @ViewBuilder
     private var recommendationSection: some View {
-        if selectedCatalogID != nil {
+        if selectedSeed != nil {
             Section {
                 if appEnv.recommendations.needsHomeLocation {
                     RecommendationPanel.needsLocation
@@ -188,7 +221,8 @@ struct AddPlantingEventView: View {
                     RecommendationPanel(
                         recommendation: localRecommendation,
                         refined: refinedRecommendation,
-                        userDate: plannedFor
+                        userDate: plannedFor,
+                        hasGrowingInfo: selectedSeed?.growingInfo?.hasAny == true
                     )
                     if let start = localRecommendation?.rangeStart,
                        let date = parseYYYYMMDD(start) {
@@ -199,58 +233,52 @@ struct AddPlantingEventView: View {
                     }
                 }
             } header: {
-                Rubric(text: "planting window")
+                WBSectionHeader("planting window")
             } footer: {
-                Text("Server-computed from this seed's catalog entry and your garden location.")
+                Text("Computed on this device from the seed's growing info and your home location.")
+                    .font(.wbFootnote)
+                    .foregroundStyle(WBColor.muted)
             }
         }
     }
 
+    /// "Place in bed": a small grid of the selected bed. The planting is placed at the picked square's
+    /// centre; without a pick it stays unplaced.
     @ViewBuilder
     private var positionSection: some View {
-        if let bed = selectedBed, let width = bed.widthFeet, let length = bed.lengthFeet,
-           width > 0, length > 0 {
+        if let bed = selectedBed,
+           let size = GardenGrid.size(widthFeet: bed.widthFeet, lengthFeet: bed.lengthFeet) {
             Section {
                 Toggle("Place in bed", isOn: $hasPosition)
+                    .accessibilityIdentifier("addPlanting.placeInBed")
                 if hasPosition {
-                    HStack {
-                        Text("X")
-                        Slider(value: $xFeet, in: 0...width, step: 0.5)
-                        Text("\(formatFt(xFeet))′")
-                            .font(.caption.monospaced())
-                            .foregroundStyle(HerbColor.inkSoft)
-                            .frame(width: 36, alignment: .trailing)
-                    }
-                    HStack {
-                        Text("Y")
-                        Slider(value: $yFeet, in: 0...length, step: 0.5)
-                        Text("\(formatFt(yFeet))′")
-                            .font(.caption.monospaced())
-                            .foregroundStyle(HerbColor.inkSoft)
-                            .frame(width: 36, alignment: .trailing)
-                    }
-                    BedLayoutCanvas(
-                        widthFeet: width,
-                        lengthFeet: length,
-                        placements: [
-                            BedLayoutCanvas.Placement(
-                                id: "preview",
-                                x: xFeet, y: yFeet,
-                                spacingFeet: 0,
-                                label: "",
-                                isSowing: kind == .sowing
-                            )
-                        ]
+                    BedSquarePicker(
+                        size: size,
+                        squares: squares(in: bed, size: size),
+                        seedName: { event in event.seedID.flatMap { id in activeSeeds.first { $0.id == id }?.displayName } },
+                        selection: $pickedSquare
                     )
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+                    Text(pickedSquare.map { "Placed in \(GardenGrid.label($0))." } ?? "Tap a square to place it.")
+                        .font(.wbFootnote)
+                        .foregroundStyle(WBColor.muted)
                 }
             } header: {
-                Rubric(text: "position")
+                WBSectionHeader("position")
             } footer: {
-                Text("Distance in feet from the bottom-left corner of the bed.")
+                Text(GardenLegend.scale)
+                    .font(.wbFootnote)
+                    .foregroundStyle(WBColor.muted)
             }
         }
+    }
+
+    /// What the bed's squares hold now, for the picker's faces.
+    private func squares(in bed: LocalBed, size: GridSize) -> [GridSquare: SquareContents] {
+        let events = bedEvents
+            .filter { $0.bedID == bed.id && $0.householdID == bed.householdID }
+            .map { GridEvent($0, isFrostFlagged: false) }
+        return GardenGrid.squares(events: events, bedID: bed.id, size: size)
     }
 
     @ViewBuilder
@@ -259,7 +287,7 @@ struct AddPlantingEventView: View {
             TextField("Optional", text: $notes, axis: .vertical)
                 .lineLimit(2...6)
         } header: {
-            Rubric(text: "notes")
+            WBSectionHeader("notes")
         }
     }
 
@@ -268,10 +296,10 @@ struct AddPlantingEventView: View {
         return activeBeds.first(where: { $0.id == id })
     }
 
-    /// The catalog ID of the currently selected seed, or nil if none.
-    private var selectedCatalogID: String? {
+    /// The currently selected seed, or nil if none.
+    private var selectedSeed: LocalSeed? {
         guard let seedID = selectedSeedID else { return nil }
-        return activeSeeds.first(where: { $0.id == seedID })?.catalogID
+        return activeSeeds.first(where: { $0.id == seedID })
     }
 
     private var activeBeds: [LocalBed] {
@@ -284,17 +312,19 @@ struct AddPlantingEventView: View {
         return seeds.filter { $0.householdID == householdID }
     }
 
-    private func formatFt(_ v: Double) -> String {
-        v.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(v))" : String(format: "%.1f", v)
-    }
-
     @ViewBuilder
     private var errorSection: some View {
         if let error {
             Section {
-                Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(HerbColor.rose)
+                Label {
+                    Text(error)
+                        .font(.wbFootnote)
+                        .foregroundStyle(WBColor.ink)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(WBColor.warn)
+                        .accessibilityHidden(true)
+                }
             }
         }
     }
@@ -319,16 +349,15 @@ struct AddPlantingEventView: View {
             return
         }
         let activeGardenHouseholdID = appEnv.activeGardenHouseholdID ?? household.id
-        let input = SeedkeepClient.CreatePlantingEventInput(
-            bed_id: selectedBedID,
-            seed_id: selectedSeedID,
-            catalog_seed_id: nil,
+        let input = PlaceInBed.createInput(
+            bedID: selectedBedID,
+            seedID: selectedSeedID,
             kind: kind,
-            planned_for: Self.yyyymmdd(plannedFor),
-            completed_at: nil,
+            plannedFor: Self.yyyymmdd(plannedFor),
             notes: notes.trimmedNonEmpty,
-            x_feet: hasPosition ? xFeet : nil,
-            y_feet: hasPosition ? yFeet : nil
+            square: hasPosition ? pickedSquare : nil,
+            widthFeet: selectedBed?.widthFeet,
+            lengthFeet: selectedBed?.lengthFeet
         )
         do {
             _ = try appEnv.sync.enqueueCreatePlantingEvent(input, householdID: activeGardenHouseholdID)
@@ -351,30 +380,31 @@ struct AddPlantingEventView: View {
 
     // MARK: - Recommendation fetch
 
+    /// The inputs the refined window depends on. A change to any of them restarts the refinement.
+    private var refinementKey: String {
+        selectedSeed.map { appEnv.recommendations.refinementKey(for: $0) } ?? ""
+    }
+
+    /// Applies WeatherKit refinement when coordinates are available. Growing-info fields come from the selected
+    /// seed's own snapshot.
     @MainActor
-    private func refreshRecommendationForSelection() async {
-        guard let catalogID = selectedCatalogID else {
-            localRecommendation = nil
-            refinedRecommendation = nil
-            return
-        }
-        await appEnv.recommendations.refresh(catalogSeedID: catalogID)
-        localRecommendation = appEnv.recommendations.recommendation(for: catalogID)
-        // Apply WeatherKit refinement when coordinates are available.
-        // Growing-info fields come from the selected seed's local snapshot.
-        if let lat = appEnv.preferences.cachedLatitude,
-           let lon = appEnv.preferences.cachedLongitude {
-            let growingInfo: GrowingInfoSnapshot? = seeds
-                .first(where: { $0.id == selectedSeedID })
-                .flatMap { $0.growingInfo }
-            refinedRecommendation = await appEnv.recommendations.refinedRecommendation(
-                for: catalogID,
-                householdLat: lat,
-                householdLon: lon,
-                frostTolerance: growingInfo?.frost_tolerance,
-                soilTempMaxF: growingInfo?.soil_temp_max_f
-            )
-        }
+    private func refreshRefinement() async {
+        refinedRecommendation = nil
+        guard let seed = selectedSeed,
+              let baseline = localRecommendation,
+              let lat = appEnv.preferences.cachedLatitude,
+              let lon = appEnv.preferences.cachedLongitude else { return }
+        let growingInfo = RecommendationStore.effectiveGrowingInfo(for: seed)
+        let refined = await appEnv.recommendations.refinedRecommendation(
+            baseline: baseline,
+            householdLat: lat,
+            householdLon: lon,
+            frostTolerance: growingInfo?.frost_tolerance,
+            soilTempMaxF: growingInfo?.soil_temp_max_f
+        )
+        // The inputs may have changed while the forecast loaded.
+        guard !Task.isCancelled else { return }
+        refinedRecommendation = refined
     }
 
     // MARK: - Date helpers

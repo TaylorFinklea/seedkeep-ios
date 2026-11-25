@@ -1,9 +1,9 @@
 import SwiftUI
 import SeedkeepKit
 
-/// Five-tab root: Today / Library / Garden / Journal / You. Today (Diurnalis)
-/// is the default landing — a daily dashboard with sun arc + sowing queue +
-/// recent journal margin note. Settings lives under You → Settings.
+/// Five-tab root for the compact interface: Today, Seeds, Garden, Journal and Settings
+/// (`AppEnvironment.AppTab`). Today is the default landing. Settings replaced the You tab in
+/// R2b; the server-era rows You held were already hidden and stay unreachable until N3.
 ///
 /// Sprout (the BYOK AI assistant) and Claude/MCP connections have no entry
 /// point as of the 2026-07-27 V1 plan's removal of "temporarily unavailable"
@@ -17,27 +17,28 @@ struct MainTabView: View {
     /// a new error fires so the 8s clock resets.
     @State private var dismissTask: Task<Void, Never>?
 
+    /// Each tab's root carries `screen.<name>`, so a test knows which tab it is on.
+    @ViewBuilder
+    private func tabRoot(_ tab: AppEnvironment.AppTab) -> some View {
+        switch tab {
+        case .today: TodayView().accessibilityIdentifier("screen.today")
+        case .seeds: LibraryView().accessibilityIdentifier("screen.seeds")
+        case .garden: GardenView().accessibilityIdentifier("screen.garden")
+        case .journal: JournalView().accessibilityIdentifier("screen.journal")
+        case .settings: NavigationStack { SettingsContent().accessibilityIdentifier("screen.settings") }
+        }
+    }
+
     var body: some View {
         TabView(selection: $selection) {
-            TodayView()
-                .tag(AppEnvironment.AppTab.today)
-                .tabItem { Label("Today", systemImage: "sun.max") }
-
-            LibraryView()
-                .tag(AppEnvironment.AppTab.library)
-                .tabItem { Label("Library", systemImage: "leaf") }
-
-            GardenView()
-                .tag(AppEnvironment.AppTab.garden)
-                .tabItem { Label("Garden", systemImage: "square.grid.3x3.topleft.filled") }
-
-            JournalView()
-                .tag(AppEnvironment.AppTab.journal)
-                .tabItem { Label("Journal", systemImage: "book") }
-
-            YouView()
-                .tag(AppEnvironment.AppTab.you)
-                .tabItem { Label("You", systemImage: "person.crop.circle") }
+            ForEach(AppEnvironment.AppTab.allCases, id: \.self) { tab in
+                tabRoot(tab)
+                    .tag(tab)
+                    .tabItem {
+                        Label(tab.title, systemImage: tab.systemImage)
+                            .accessibilityIdentifier("tab.\(tab.identifier)")
+                    }
+            }
         }
         .overlay(alignment: .top) { bannerOverlay }
         .onChange(of: appEnv.requestedTab) { _, requested in
@@ -64,7 +65,7 @@ struct MainTabView: View {
     @ViewBuilder
     private var bannerOverlay: some View {
         if let message = appEnv.bannerError {
-            HerbBanner(
+            WBBanner(
                 severity: .error,
                 title: "Sync hiccup",
                 message: message,

@@ -1,104 +1,111 @@
-# App Store submission notes — Seedkeep 1.0.0 / build 53 (prep, 2026-08-22)
+# App Store submission notes — Seedkeep 1.0.0 (prep, 2026-08-22; updated 2026-11-13 for N2-E guard-only scope)
 
-> Local preparation to paste/configure in App Store Connect — not evidence of an upload or submission. Build 53 ships free, with no IAP and no user-facing assistant or MCP surface. Finalize values in ASC only after selecting the exact archive.
+> Local preparation to paste/configure in App Store Connect — not evidence of an upload or submission. The build is free, with no IAP, no sign-in, no account, and no Seedkeep server. The assistant, MCP, subscription, and account-deletion surfaces are removed by N3 before this build is cut; the text below describes the post-N3 build. Current source reads version 1.0.0, build 54 (`project.yml`). The version and build that are submitted are set in R5, not here. Finalize values in ASC only after selecting the exact archive.
 
 ## App Review — "Notes for Reviewer" (paste into ASC → App Review Information)
 
 ```
-Seedkeep 1.0.0 (build 53) is a five-tab household gardening companion for seed
-inventory, garden planning, journal entries, photos, and care reminders.
+Seedkeep 1.0.0 is a household gardening companion for seed inventory,
+garden beds and planting events, journal entries, photos, and planting reminders.
 
-SIGN-IN: Sign in with Apple is the only authentication method. Seedkeep has no
-app-specific username/password or demo credential. A reviewer can use Sign in
-with Apple to create a fresh account; the app immediately opens an empty garden.
-For CloudKit and sharing tests, the review device must also be signed in to
-iCloud.
+SIGN-IN AND ACCOUNTS: Seedkeep has no sign-in, no account, and no demo
+credential. Garden data is kept in the user's private iCloud database (CloudKit).
+The review device must be signed in to iCloud.
 
-PACKET EXTRACTION: You → Settings → AI provider offers Free (on-device) and
-BYOK; the Hosted/subscription path is disabled in this build. Free uses Apple
-Vision and Foundation Models on the device. BYOK sends the packet photos
-directly to the selected Anthropic or OpenAI API using a key stored in the
-device Keychain; Seedkeep never receives the key. After either path, the
-front/back packet images and structured result are submitted to Seedkeep's
-authenticated shared-catalog service so future scans can match the packet. No
-IAP is included in this submission.
+ICLOUD: The app has no account and no sign-in. It needs the device to be signed
+in to iCloud; otherwise it shows “Sign in to iCloud”. No demo credentials are
+needed.
 
-ICLOUD DATA AND SHARING: Garden records and photo assets are stored in the
-user's private iCloud database. From You → Settings, an owner can choose "Share
-garden via iCloud" to present Apple's system CKShare controller. A second user
-accepts the CKShare while signed in with their own Apple ID. A participant sees
-"Leave shared garden" in the same Settings section. The Seedkeep server does
-not receive the garden record contents during CloudKit sharing or transfer.
+ADDING SEEDS WITHOUT A PACKET: The app opens empty. To see it with data, open
+Seeds, choose Import CSV (on Mac: Seeds menu → Import CSV, Shift-Command-I; on
+iPhone: the three-line menu at the top left of Seeds), and pick the attached file
+seedkeep-sample-seeds.csv. On Mac there is no packet scan; add seeds with the +
+button or by importing.
 
-ACCOUNT DELETION (Guideline 5.1.1(v)): Choose You → "Delete account". Opening
-the flow performs no deletion; the reviewer must confirm "Delete my account".
-The app determines the user's CloudKit role, checkpoints each irreversible
-step, supports retry after interruption, and deletes the server account last:
-
-• Participant: leaves the accepted CKShare and verifies that shared zone is no
-  longer active before deleting the participant's Seedkeep account. The
-  owner's and other members' shared garden is not deleted.
-• Solo owner: deletes the owned private CloudKit garden zone, verifies that it
-  is absent, then deletes the Seedkeep account.
-• Owner with accepted participants: deletion first creates a one-time handoff
-  link that works only for an existing participant. The successor creates an
-  owned destination zone; both devices verify record counts and a canonical
-  content digest after the copy. Only then may the source zone and departing
-  owner's account be deleted. The original remains intact and the owner can
-  cancel until source deletion is irreversibly leased. The flow is resumable
-  across relaunches.
-
-NOTIFICATIONS / TIME SENSITIVE: All notifications are scheduled locally on the
-device; this build has no APNs remote-push entitlement. They cover opted-in
-planting reminders, catalog-correction outcomes, and frost, heat, or watering
-warnings. Time Sensitive interruption is used only for enabled, time-bounded
-weather actions.
+PACKET SCANNING: Settings → AI provider offers two options.
+• Free: Apple Vision reads the packet on the device. Apple's on-device foundation
+  model sorts the text into fields when the device has it.
+• BYOK (bring your own key): the user enters their own Anthropic or OpenAI API
+  key in Settings → API keys. The key is stored in the device Keychain. The packet
+  photos are sent directly from the device to the chosen provider's API, using that
+  key, under the provider's terms. Seedkeep runs no server for this and never
+  receives the photos or the key. Testing BYOK needs a provider key; the Free
+  option needs none.
 
 WEATHERKIT: WeatherKit refines planting windows and powers opted-in weather
-warnings. Apple Weather attribution appears at You → Settings → Notifications.
+warnings. The app sends the coordinates of the home location to Apple WeatherKit.
+Those coordinates are derived from the ZIP code the user enters. Apple Weather
+attribution appears at Settings → Notifications.
 
-LOCATION: You → Settings → Home location accepts a manually entered 5-digit US
-ZIP, used for USDA zone/frost data and coarse forecast coordinates. The app does
-not request Core Location access or continuous/background location.
+LOCATION: Settings → Home location accepts a manually entered 5-digit US ZIP code.
+The ZIP is looked up in a table bundled in the app (no network request), for USDA
+zone and frost data. The app does not request Core Location access or background
+location.
+
+GARDEN SHARING: This version does not offer a way to start sharing a garden.
+Settings shows “Leave shared garden” only to someone who joined a garden shared
+from an earlier test build.
+
+NOTIFICATIONS: All notifications are scheduled locally on the device. This build
+has no remote push entitlement.
+
+DATA DELETION: The app creates no account, so account deletion under Guideline
+5.1.1(v) does not apply. Data deletion is described in the privacy policy.
 ```
 
-## Privacy "Nutrition Label" inputs (ASC → App Privacy)
+## Privacy label assessment (checked 2026-11-19)
 
-Answer **Yes, we collect data from this app**. Select the following as **Data
-Linked to You**, used only for **App Functionality**, and **not used for
-tracking**:
+**Answer: "Data Not Collected."** Owner decision 2026-10-22, checked against
+Apple's definitions and the 1.0 source on 2026-11-19 (audit plus Codex and
+Sonnet reviews). It holds under the likely reading of Apple's rules. Apple's
+App Privacy Details page defines "collect" as transmitting data off the device
+so that the developer or its third-party partners can access it for longer
+than needed to service the request in real time. "Third-party partners" are
+vendors whose code is in the app. The page says developers are not
+responsible for disclosing data collected by Apple, and names CloudKit as an
+example. It does not mention WeatherKit, CloudKit private-database content, or
+services the user configures with their own key, so those calls are inferences.
 
-- **Contact Info → Name, Email Address** — received from Sign in with Apple when
-  the user chooses to share them; stored with the Seedkeep account.
-- **Location → Coarse Location** — the manually entered home ZIP and derived
-  forecast coordinates; no Core Location permission or background location.
-- **User Content → Photos or Videos** — front/back packet scans are submitted
-  to the shared catalog; seed and journal photos sync in the user's CloudKit
-  garden.
-- **User Content → Other User Content** — packet/extraction metadata, catalog
-  corrections, and user-created seed, garden, and journal content.
-- **Identifiers → User ID** — Sign in with Apple subject plus Seedkeep
-  account/household identifiers.
+| Data flow (1.0 source) | Collected? | Why |
+|---|---|---|
+| Garden records and photos in the user's CloudKit private/shared database | No | The user's own iCloud; the developer has no access. Apple names CloudKit as Apple-collected. |
+| Day-one share record per owned garden (no participants, public permission none) | No | Lives in the user's private database; nobody is invited by the app. |
+| WeatherKit forecast requests (ZIP-centroid coordinates) | No (inference) | Apple's service; the developer never receives the coordinates. |
+| BYOK packet photos to api.anthropic.com / api.openai.com | No (inference) | Opt-in, default is on-device; sent with the user's own key to the user's own account; no provider SDK in the app, so the provider is not the developer's partner. |
+| On-device OCR, foundation model, notifications, Keychain, SwiftData | No | Never leaves the device. |
+| Analytics, crash reporting, ads, tracking, third-party SDKs | None present | Only `BYOKExtractor` uses URLSession. |
 
-**Data Used to Track You:** none. **Data Not Linked to You:** none. Do not select
-Purchases, Device ID, Usage Data, or Diagnostics for this build: there is no
-IAP, advertising, analytics, telemetry, crash-reporting SDK, or third-party SDK.
+The conservative reading would disclose "Photos or Videos" (BYOK) and "Coarse
+Location" (WeatherKit), not linked to the user and not used for tracking. The
+owner chooses between the readings when filling in App Store Connect.
 
-Data-flow clarification: Free extraction runs locally but then submits the
-packet images and structured result to Seedkeep's authenticated catalog
-service. BYOK sends the extraction request directly to the chosen model
-provider, with the API key held only in the device Keychain, and then makes the
-same catalog submission. Garden/journal data and their photos use CloudKit;
-catalog extractions and corrections use the Seedkeep service.
+Resolved checks:
+
+1. **BYOK provider retention.** Not collected under the likely reading (table
+   above). The privacy policy discloses the BYOK path, provider retention and
+   how to stop it.
+2. **WeatherKit.** Not collected under the likely reading. The policy discloses
+   that coordinates go to Apple WeatherKit.
+3. **Earlier builds.** Legacy accounts were deleted on 2026-11-19. A protected
+   export is kept until 2027-11-19, and the old server's photo storage remains
+   until Fly teardown. That data came from server-era builds, not the submitted
+   build, and the privacy policy now discloses it.
+4. **Deleted-garden guard.** Per umbrella decision 2026-11-19 (ship first), the
+   N2-E guard is verified by automated tests only for 1.0.
+
+Privacy manifest: `Seedkeep/PrivacyInfo.xcprivacy` (added 2026-11-19) declares
+no tracking, no tracking domains, no collected data types, UserDefaults
+(CA92.1) and file timestamps (C617.1, for `ScanPhotoStaging`'s own staging
+folder). The CSV import's `fileSizeKey` is not on Apple's required-reason list.
+Since May 1, 2024, App Store Connect does not accept apps that use
+required-reason APIs without declaring them. Confirm the file is in the
+archived app bundle before upload (it is in Debug iOS and Mac builds).
 
 ## Export compliance (ASC → Encryption)
 
 - `project.yml` and the generated `Seedkeep/Info.plist` already declare
   `ITSAppUsesNonExemptEncryption = false`.
-- Current source uses Apple-provided HTTPS/URLSession, CloudKit, WeatherKit, and
-  CryptoKit SHA-256 for integrity/digest checks. The BYOK key is stored by the
-  system Keychain; no AES encryption implementation or third-party package is
-  linked into the app target.
+- Current source uses Apple-provided HTTPS/URLSession (BYOK provider requests and WeatherKit), CloudKit, and CryptoKit SHA-256 digests. Re-verify this list against the N3 archive. The BYOK key is stored by the system Keychain; no AES encryption implementation or third-party package is linked into the app target.
 - Treat `false` as the project's current **exempt-encryption classification**,
   not as a claim that the app uses no cryptography. Reconfirm the exact archive
   through App Store Connect's export-compliance questions. If Apple requests
@@ -107,9 +114,9 @@ catalog extractions and corrections use the Seedkeep service.
 
 ## Screenshots (current required sets — capture after the archive is frozen)
 
-Seedkeep targets iPhone and iPad, so prepare both highest-resolution sets. App
-Store Connect accepts one to ten `.png`, `.jpeg`, or `.jpg` images per set; no
-alpha channel.
+Seedkeep ships on iPhone, iPad and Mac (decided 2026-10-20), so prepare the
+highest-resolution iPhone and iPad sets and a Mac set. App Store Connect accepts
+one to ten `.png`, `.jpeg`, or `.jpg` images per set; no alpha channel.
 
 - **iPhone 6.9-inch:** portrait `1260×2736`, `1290×2796`, or `1320×2868`.
 - **iPad 13-inch:** portrait `2064×2752` or `2048×2732`.
@@ -117,48 +124,54 @@ alpha channel.
 Freeze and gate the exact 1.0 archive first. Then capture simulator screenshots
 from the same source/version at the required dimensions, using non-sensitive
 sample data, and spot-check them against the archived build. Suggested six-frame
-story for each device: Today, Library, Seed detail/recommendation, Garden bed,
-Journal, and You/Settings. App Store Connect scales the highest-resolution sets
+story for each device: Today, Seeds, Seed detail/recommendation, Garden bed,
+Journal, and Settings. App Store Connect scales the highest-resolution sets
 for smaller displays.
 
 ## Pre-submit checklist (gates, in order)
 
 1. Correct and deploy the public homepage/privacy/support copy under
    `seedkeep-27d.30` with separate public-write authorization; recheck all three
-   rendered pages, not just HTTP 200.
-2. Publish the schema-parity CI in a Git-enabled context (`seedkeep-27d.23`),
-   then obtain explicit approval and complete the additive Production CloudKit
-   schema gate (`seedkeep-cko.8`).
+   rendered pages, not just HTTP 200. N3 slice D does not deploy.
+2. CloudKit schema: the schema-parity CI and the additive Production schema gate
+   were completed on 2026-08-27 (umbrella roadmap). Verify that evidence and the
+   current parity against the release source; a new Production schema action is
+   needed only if additions are identified, and then with explicit approval.
 3. Run the full package and serialized iOS simulator gates on the release
    source. Do not rely on an archive command as a substitute for recorded test
-   counts.
-4. Run `./scripts/release.sh --major --plan-version` and require the exact plan
-   `0.4.0 (52) → 1.0.0 (53)` immediately before the cut.
-5. In a clean, Git-enabled context and only with explicit archive/upload
-   authority, run `./scripts/release.sh --major`. It bumps versions, regenerates
-   Xcode, archives, verifies the signed app identity and Production entitlements,
-   exports/uploads to TestFlight, and commits the bump. Any verification failure
-   must stop before export or upload.
-6. Gate build 53 unchanged against Production CloudKit: first-run account and
-   garden creation, seed/journal/photo create-view-delete-retry, relaunch/sync,
-   recommendation spot-check, and single-account deletion recovery. The two
-   cross-account checks were not performed and remain owner-waived for V1 as
-   `seedkeep-cko.4` and `seedkeep-27d.25`; do not claim otherwise.
-7. After the archive is frozen and gated, capture the iPhone and iPad screenshot
-   sets above from the same source/version.
+   counts. Confirm the archive has no Sign in with Apple entitlement, no
+   `SeedkeepAPI*` Info.plist keys, and no StoreKit product code.
+4. Set the release version and build in R5. Current source reads 1.0.0 (54),
+   from `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`. Record
+   the version and build that R5 produces, and confirm the archive matches them.
+   These notes give no version-bump command.
+5. Archive and upload only the R5 build, and only with explicit archive and upload
+   authority. Any verification failure stops before export or upload.
+6. Gate the submitted build unchanged against Production CloudKit: first-run
+   garden creation, seed/journal/photo create-view-delete-retry, relaunch/sync, and
+   recommendation spot-check. Account deletion recovery is removed by N3, so it is
+   not part of this gate. The two cross-account checks were not performed and
+   remain owner-waived for V1 as `seedkeep-cko.4` and `seedkeep-27d.25`; do not
+   claim otherwise.
+7. After the archives are frozen and gated, capture the iPhone, iPad and Mac
+   screenshot sets above from the same source/version. The Mac app needs its own
+   archive and upload, and the macOS platform must be added to the App Store
+   Connect record (an external action with its own owner approval).
 8. Complete every required App Store Connect field: age rating, content rights,
    categories, subtitle, keywords, promotional text, pricing/availability,
-   support/marketing/privacy URLs, review contact, Sign in with Apple demo-
-   credential statement, reviewer notes, privacy answers, export compliance,
-   and screenshots. Select build 53; include no IAP.
+   support/marketing/privacy URLs (support contact support@finklea.dev), review
+   contact, reviewer notes (no demo credential: there is no sign-in), privacy
+   answers (see the assessment above), export compliance, and screenshots. Select
+   the R5 build; include no IAP.
 9. Submit, monitor review, resolve any rejection against the same gates, choose
    the release option after approval, and verify the public App Store listing is
    live and installable before closing V1.
 
 ## Known non-blockers to mention only if asked
 
-- BYOK packet extraction is available and is distinct from Sprout: keys remain
-  in Keychain, provider requests go device-to-provider, and catalog submissions
-  still go to Seedkeep as disclosed above.
-- Hosted extraction/subscription is feature-flagged off; no IAP is submitted.
-- Sprout and MCP have no user-facing entry point in this build.
+- BYOK packet extraction is available and is distinct from the assistant: keys
+  stay in the Keychain, and provider requests go from the device directly to the
+  provider.
+- No subscription or in-app purchase ships in this build, and the hosted path is
+  removed by N3.
+- No assistant or MCP surface ships in this build.

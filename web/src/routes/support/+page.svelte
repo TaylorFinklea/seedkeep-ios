@@ -1,6 +1,9 @@
 <svelte:head>
   <title>Support — Seedkeep</title>
-  <meta name="description" content="Get help with Seedkeep." />
+  <meta
+    name="description"
+    content="Get help with Seedkeep: iCloud sync, packet scanning, home location, and deleting your data."
+  />
 </svelte:head>
 
 <a class="back-link" href="/">← Back to home</a>
@@ -9,73 +12,94 @@
   <h1>Support</h1>
 
   <p>
-    Email <a href="mailto:taylor.finklea@gmail.com?subject=Seedkeep%20support"
-      >taylor.finklea@gmail.com</a
+    Email <a href="mailto:support@finklea.dev?subject=Seedkeep%20support"
+      >support@finklea.dev</a
     >
     with the question, bug, or feature request. Please include:
   </p>
   <ul>
     <li>
-      Your iPhone or iPad model and iOS/iPadOS version (device Settings →
-      General → About)
+      Your device model and OS version (on iPhone or iPad: Settings → General →
+      About)
     </li>
-    <li>The Seedkeep build number shown at the bottom of You → Settings</li>
+    <li>The Seedkeep version and build, shown in the About section at the bottom of Settings</li>
     <li>What you were doing when it happened</li>
     <li>A screenshot or screen recording if visual</li>
   </ul>
 
   <h2>Common questions</h2>
 
-  <h3>The AI extraction didn't recognize anything on my packet.</h3>
+  <h3>Packet scanning didn't recognize anything on my packet.</h3>
   <p>
-    Free extraction works best with flat, well-lit photos of the entire front
-    and back of the packet. Avoid glare, shadows, and fingers over the text. You
-    can review and edit every extracted field before saving, or choose Add seed
-    from the Library toolbar to enter a packet without scanning.
+    Scanning works best with flat, well-lit photos of the entire front and back
+    of the packet. Avoid glare, shadows, and fingers over the text. Before
+    saving, you can review the extracted growing information and edit the seed's
+    name, variety, company, and notes, or choose + in the Seeds toolbar
+    to enter a packet by hand. The Free option uses Apple's on-device foundation
+    model when your device has it; without it, some fields may stay empty.
+    Packet scanning is on iPhone and iPad. On Mac, add a seed with + (New seed)
+    in the Seeds toolbar, or import a CSV from the toolbar's More actions menu or
+    the Seeds menu in the menu bar.
   </p>
 
   <h3>BYOK says that no API key is configured.</h3>
   <p>
-    Open You → Settings → API keys and save a key for Anthropic or OpenAI, then
-    choose BYOK and the matching provider under You → Settings → AI provider.
-    The key stays in the device Keychain and is sent only to the provider you
-    select.
+    Open Settings → API keys and save a key for Anthropic or OpenAI, then choose
+    BYOK under Settings → AI provider. If both keys are saved, Seedkeep uses
+    Anthropic; clear the Anthropic key to use OpenAI. The key stays in the device
+    Keychain and is sent only to that provider.
   </p>
 
   <h3>Changes are not appearing on another device.</h3>
   <p>
-    On each device, open You → Settings and choose “Sync now.” The Sync section
-    shows whether the initial CloudKit upload completed, the last CloudKit sync
-    time, and any error that needs a retry. Also choose “Check iCloud account”
-    to confirm that iCloud is available on that device.
+    Garden data syncs through your iCloud account, so each device must be signed
+    in to iCloud. On each device, open Settings and choose “Sync now.” Also
+    choose “Check iCloud account” to confirm that iCloud is available on that
+    device.
   </p>
 
-  <h3>How do I share my seed library with my partner?</h3>
+  <h3>Can I share my garden?</h3>
   <p>
-    As the garden owner, open You → Settings → Share garden via iCloud and use
-    Apple's sharing sheet to invite them. They accept Apple's invitation while
-    signed in to iCloud with their own Apple ID. A participant can view and edit
-    the shared library, garden, journal, and photos; You → Settings → Leave
-    shared garden removes the participant's access without deleting the owner's
-    garden.
+    Not in this version. If someone has already shared their garden with you
+    through iCloud, accept Apple's invitation while signed in to iCloud with your
+    own Apple ID. You can view the shared garden, and edit it if the owner allows.
+    Leave it at any time with Settings → Leave shared garden. Shared data stays in
+    iCloud under the owner's account.
   </p>
 
   <h3>Why does Seedkeep ask for a home ZIP?</h3>
   <p>
-    You → Settings → Home location accepts a manually entered 5-digit US ZIP.
-    Seedkeep uses it to look up a USDA zone and frost dates and to request a
-    coarse local forecast for planting guidance and optional weather warnings.
-    Seedkeep does not request Core Location or track your device's location.
+    You can enter a 5-digit US ZIP code under Settings → Home location. Seedkeep
+    looks it up in a table bundled in the app to find your USDA hardiness zone,
+    approximate coordinates, and estimated frost dates. The lookup makes no
+    network request, and the ZIP is stored only on that device. Planting windows
+    use the zone and frost dates. The coordinates of your home location, derived
+    from the ZIP, are sent to Apple WeatherKit to fetch a local forecast. Seedkeep
+    does not request your device's location.
   </p>
 
-  <h3>How do I delete my account?</h3>
+  <h3>How do I delete my data?</h3>
   <p>
-    Open You → Delete account, review the role-specific steps, and confirm
-    “Delete my account.” A participant leaves the shared garden without deleting
-    it; a solo owner deletes the owned garden; an owner with accepted
-    participants must hand the garden to an existing participant before deletion
-    can finish. The flow checkpoints progress so you can retry after an
-    interruption. See the <a href="/privacy">Privacy Policy</a> for retention details.
+    The current app has no Seedkeep account and keeps no garden on a server.
+    Deleting a seed, bed, or journal entry in the app hides it on all your synced
+    devices; the record stays in your iCloud garden, marked as deleted, and so do
+    its photos, so delete a photo itself first if you want it gone from iCloud.
+    Deleting
+    Seedkeep from an iPhone or iPad removes the copy on that device but not your
+    iCloud garden. On Mac, deleting the app leaves its local data behind, so quit
+    Seedkeep and also delete the folder ~/Library/Containers/app.seedkeep.ios. BYOK
+    keys can remain in the Keychain, so clear them first under Settings → API keys.
+    To delete the Seedkeep data in your iCloud account, first delete the Seedkeep
+    app from all your devices, including this one, and remove the Mac folder. Then,
+    on
+    iPhone or iPad, open the Settings app, tap [your name], tap iCloud, open your
+    iCloud storage, choose Seedkeep, and tap Delete Data. On Mac, open System
+    Settings, click [your name], click iCloud, open your iCloud storage, and
+    choose Seedkeep. See the <a href="/privacy">Privacy Policy</a> for details.
+    Accounts from earlier test versions were deleted on November 19, 2026; a
+    backup is kept until November 19, 2027. To have that data deleted sooner,
+    email
+    <a href="mailto:support@finklea.dev">support@finklea.dev</a>.
   </p>
 </article>
 
