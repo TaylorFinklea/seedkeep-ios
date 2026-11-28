@@ -1,5 +1,18 @@
 # Current State
 
+## Track A A10: App Store screenshots in progress (2026-11-27)
+
+`8e2adb7` adds `scripts/appstore-screenshots.sh` (setup, launch, capture,
+verify) for two new dedicated simulators, "Seedkeep Screenshots" (iPhone 17
+Pro Max, `79DE7467…`) and "Seedkeep Screenshots iPad" (iPad Pro 13-inch M5,
+`B4DEBC43…`); it refuses any other simulator. Captured from the sample garden
+into ignored `build/appstore-screenshots/`: frames 01 seeds, 03 garden, 04
+journal, 05 today, iPhone portrait 1320×2868 and iPad landscape 2752×2064 (in
+portrait the iPad Garden tables truncate every cell to "N… … …"; landscape
+fits). Open: frame 02 needs three non-owner photos; frame 06 waits on Track B;
+Mac frames wait on the owner (Screen Recording) and on macOS in App Store
+Connect. Today shows a seedless fixture note as "Untitled seed".
+
 ## Track A A9: accessibility audit passes (2026-11-24)
 
 `d526fc5`: audit paging (`AuditDriver.scrollToUnseenContent`) tracks content
