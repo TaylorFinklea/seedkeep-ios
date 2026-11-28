@@ -9,7 +9,11 @@ Pro Max, `79DE7467…`) and "Seedkeep Screenshots iPad" (iPad Pro 13-inch M5,
 into ignored `build/appstore-screenshots/`: frames 01 seeds, 03 garden, 04
 journal, 05 today, iPhone portrait 1320×2868 and iPad landscape 2752×2064 (in
 portrait the iPad Garden tables truncate every cell to "N… … …"; landscape
-fits). Open: frame 02 needs three non-owner photos; frame 06 waits on Track B;
+fits). Frame 02 (Brandywine with three photos) uses Unsplash License photos,
+downloaded with owner approval 2026-11-27: `JtbzOxGL12M` (Anil Jose Xavier),
+`iB5mhiL1jZc` (Marine Le Gac), `be_6TtI4Xfs` (Artem Korolev). On iPad the
+selected table row hides its green Status and Stored-in text against the
+green highlight. Open: frame 06 waits on Track B;
 Mac frames wait on the owner (Screen Recording) and on macOS in App Store
 Connect. Today shows a seedless fixture note as "Untitled seed".
 
