@@ -1,5 +1,17 @@
 # Current State
 
+## Track A A11: website already current; deploy waits on Track B (2026-11-28)
+
+The live seedkeep.app pages (home, privacy, support, garden-handoff) match a
+fresh `web/` build of `main` word for word; only bundle hashes differ, so the
+A8 handoff text (`6d70d9d`) is already deployed and a deploy now would change
+nothing. Plan checks on live: privacy date, "Can I share my garden", "synced
+through iCloud" and the AASA file (200, `application/json`) pass; "bring in my
+seed spreadsheet" is missing because it arrives with Track B (B5). Live
+mentions of accounts, servers and sharing are all negations or the
+past-versions note. Next: deploy with Wrangler after B5 is on `main` (owner
+go-ahead), then re-run the step 3 checks.
+
 ## Track A A10: App Store screenshots in progress (2026-11-27)
 
 `8e2adb7` adds `scripts/appstore-screenshots.sh` (setup, launch, capture,
