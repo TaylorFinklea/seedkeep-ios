@@ -26,6 +26,24 @@ struct SeedCSVImportValueTests {
           arguments: ["2023/2024", "'23", "1899", "2101", "20x5", "20x4", "12024", "-2023", "Packed for 2025", "2024 lot 1234", ""])
     func notYears(raw: String) { #expect(SeedCSVImport.lenientYear(raw) == nil) }
 
+    @Test("status words")
+    func statuses() {
+        #expect(SeedCSVImport.lenientStatus("Active") == .active)
+        #expect(SeedCSVImport.lenientStatus("Have") == .active)
+        #expect(SeedCSVImport.lenientStatus("In stock") == .active)
+        #expect(SeedCSVImport.lenientStatus("Wish List") == .wishlist)
+        #expect(SeedCSVImport.lenientStatus("to buy") == .wishlist)
+        #expect(SeedCSVImport.lenientStatus("Home-saved") == .saved)
+        #expect(SeedCSVImport.lenientStatus("Used up") == .archived)
+        #expect(SeedCSVImport.lenientStatus("out of stock") == .archived)
+        #expect(SeedCSVImport.lenientStatus("gone") == nil)
+        #expect(SeedCSVImport.lenientStatus("maybe") == nil)
+    }
+
+    @Test("a status cell with other marks, or the bare word used, is not a status",
+          arguments: ["Out of stock?", "used?", "~out", "(yes)", "Y.", "Used", "active?"])
+    func notStatuses(raw: String) { #expect(SeedCSVImport.lenientStatus(raw) == nil) }
+
     @Test("a messy sheet imports its readable rows and reports the rest")
     func messySheet() throws {
         let file = try SeedCSVImport.parse("""

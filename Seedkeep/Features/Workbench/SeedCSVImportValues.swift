@@ -3,6 +3,7 @@
 // nothing else: a cell that is not clearly one number is nil, and the caller reports it as a row error.
 // Never a guess. Pure, like the rest of the import.
 import Foundation
+import SeedkeepKit
 
 extension SeedCSVImport {
     /// Unit words a packet count may carry, compared lowercased.
@@ -42,5 +43,33 @@ extension SeedCSVImport {
             return nil
         }
         return year
+    }
+
+    /// Other words sheets use for each status, in `headerKey` form. "gone" is deliberately absent, and so
+    /// is a bare "used", which can mean an opened packet as well as one used up.
+    static let statusWords: [String: SeedState] = {
+        let table: [SeedState: [String]] = [
+            .active: ["have", "in stock", "stock", "yes", "y", "owned"],
+            .wishlist: ["wish list", "wish", "want", "wanted", "to buy", "buy", "need"],
+            .saved: ["saved seed", "home saved", "self saved"],
+            .archived: ["archive", "used up", "out", "out of stock", "empty", "finished"],
+        ]
+        var words: [String: SeedState] = [:]
+        for (state, keys) in table {
+            for key in keys {
+                precondition(words.updateValue(state, forKey: key) == nil, "status word \(key) is listed twice")
+            }
+        }
+        return words
+    }()
+
+    /// A status: Seedkeep's own word in any case, else a word from `statusWords` compared in `headerKey`
+    /// form ("Wish List", "Home-saved", "used_up"), else nil. The cell may hold only ASCII letters, spaces,
+    /// hyphens and underscores, so a question ("Out of stock?"), a mark ("~out") or a look-alike
+    /// character is not a status.
+    static func lenientStatus(_ raw: String) -> SeedState? {
+        let cell = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard cell.allSatisfy({ $0.isASCII && ($0.isLetter || " -_".contains($0)) }) else { return nil }
+        return SeedState(rawValue: cell.lowercased()) ?? statusWords[headerKey(cell)]
     }
 }

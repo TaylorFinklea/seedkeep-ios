@@ -366,7 +366,7 @@ enum SeedCSVImport {
                 }
             }
             if let raw = cell(.status)?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
-                if let state = SeedState(rawValue: raw.lowercased()) {
+                if let state = lenientStatus(raw) {
                     row.status = state
                 } else {
                     fail(.status, "“\(raw)” isn't a status. Use active, wishlist, saved or archived.")
