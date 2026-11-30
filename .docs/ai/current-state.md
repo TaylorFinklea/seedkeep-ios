@@ -1,5 +1,21 @@
 # Current State
 
+## Track B B1: header aliases committed on `import-tolerance` (2026-11-30)
+
+Worktree `~/git/seedkeep-ios-wt/import-tolerance`, branch `import-tolerance`
+cut from `main` (the plan named the redesign branch, now merged); Beads epic
+`seedkeep-ios-d7d`. B0 done. B1 `9db4da4`: headers resolve by Seedkeep's
+spelling, a respelling or the alias table; variety then type stands in for
+name; `ParsedFile.columns` reports mapped and ignored cells. Five import
+suites 115/115, Mac builds. Four review rounds added guards so no file
+refused before aliases now imports wrongly: `;`, tab or `|` inside a header
+cell; a lone title cell above a wider row (unless exactly "name"); window
+silent only beside Seedkeep's own spelling. Known limits, left for 1.1
+title-row detection and shown by B3's Columns preview before saving: a
+multi-cell title row ("Seeds,2026"), a title above a one-column header, an
+"Item #" column taking Name, a US "State" column read as status. Owner's
+sheet header not yet received (B1 step 6). Next: B2a.
+
 ## Track A A11: website already current; deploy waits on Track B (2026-11-28)
 
 The live seedkeep.app pages (home, privacy, support, garden-handoff) match a
