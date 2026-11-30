@@ -1,6 +1,6 @@
 # Current State
 
-## Track B B1: header aliases committed on `import-tolerance` (2026-11-30)
+## Track B B1–B2a committed on `import-tolerance` (2026-11-30)
 
 Worktree `~/git/seedkeep-ios-wt/import-tolerance`, branch `import-tolerance`
 cut from `main` (the plan named the redesign branch, now merged); Beads epic
@@ -14,7 +14,10 @@ silent only beside Seedkeep's own spelling. Known limits, left for 1.1
 title-row detection and shown by B3's Columns preview before saving: a
 multi-cell title row ("Seeds,2026"), a title above a one-column header, an
 "Item #" column taking Name, a US "State" column read as status. Owner's
-sheet header not yet received (B1 step 6). Next: B2a.
+sheet header not yet received (B1 step 6). B2a: lenient counts and years;
+stricter than the plan in three ways (a final "." only after a unit word,
+ASCII unit words, a year's other digit runs at most two digits). Six import
+suites 122/122, Mac builds. Next: B2b.
 
 ## Track A A11: website already current; deploy waits on Track B (2026-11-28)
 
