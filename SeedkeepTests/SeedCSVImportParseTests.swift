@@ -135,7 +135,7 @@ struct SeedCSVImportParseTests {
     func headerErrors() {
         #expect(Self.fatal("") == .noHeader)
         #expect(Self.fatal("\n\n") == .noHeader)
-        #expect(Self.fatal("variety,company\nA,B\n") == .noNameColumn)
+        #expect(Self.fatal("company,year\nA,2024\n") == .noNameColumn)
         #expect(Self.fatal("name,Notes, notes \nA,x,y\n") == .duplicateColumn("notes", line: 1))
         #expect(Self.fatal("Name,NAME\nA,B\n") == .duplicateColumn("NAME", line: 1))
         #expect(Self.fatal("name,Stored_In,STORED_IN\nA,B,C\n") == .duplicateColumn("STORED_IN", line: 1),
@@ -149,6 +149,7 @@ struct SeedCSVImportParseTests {
         #expect(file.rows.map(\.name) == ["Basil"])
         #expect(file.rows.first?.variety == "Genovese")
         #expect(!file.matchingEnabled)
+        #expect(file.columns.ignored == ["Color", "window"])
     }
 
     @Test("blank header cells are ignored rather than counted as duplicates")
@@ -302,6 +303,8 @@ struct SeedCSVImportParseTests {
         let file = try Self.parse(csv)
         #expect(file.matchingEnabled)
         #expect(file.issues.isEmpty)
+        #expect(file.columns.ignored.isEmpty, "export's window column is skipped without being reported")
+        #expect(file.columns.mapped.count == SeedCSVImport.Column.allCases.count)
         let row = try #require(file.rows.first)
         #expect(row == SeedCSVImport.Row(
             line: 2, name: "Cherokee Purple", variety: "Heirloom", type: "Tomato", company: "Baker Creek",
