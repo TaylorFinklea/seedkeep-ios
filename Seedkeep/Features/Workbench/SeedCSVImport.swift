@@ -352,14 +352,14 @@ enum SeedCSVImport {
             if let raw = cell(.tags) { row.tags = splitTags(unguard(raw)) }
 
             if let raw = cell(.year)?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
-                if let year = Int(raw), (1900...2100).contains(year) {
+                if let year = lenientYear(raw) {
                     row.year = year
                 } else {
                     fail(.year, "“\(raw)” isn't a year from 1900 to 2100.")
                 }
             }
             if let raw = cell(.packets)?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
-                if let packets = Int(raw), packets >= 0 {
+                if let packets = lenientCount(raw) {
                     row.packets = packets
                 } else {
                     fail(.packets, "“\(raw)” isn't a whole number of packets (0 or more).")
