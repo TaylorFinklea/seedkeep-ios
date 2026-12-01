@@ -44,6 +44,24 @@ enum ChangelogData {
     static let releases: [ChangelogRelease] = [
         ChangelogRelease(
             version: "1.0.0",
+            build: 56,
+            date: nil,
+            headline: "Bring your seed spreadsheet",
+            changes: [
+                ChangelogChange(category: .improved,
+                    text: "Import reads common spreadsheet column names such as Variety, Qty, Source and Location, so most sheets work without renaming columns."),
+                ChangelogChange(category: .improved,
+                    text: "Cells like “2 pkts” and dates like “3/15/2023” are read as a packet count and a year."),
+                ChangelogChange(category: .improved,
+                    text: "Status words such as Have, Want and Used up are understood."),
+                ChangelogChange(category: .improved,
+                    text: "The import preview lists any columns that were not imported."),
+                ChangelogChange(category: .improved,
+                    text: "When you have no seeds yet, the Seeds screen offers to import a spreadsheet."),
+            ]
+        ),
+        ChangelogRelease(
+            version: "1.0.0",
             build: 55,
             date: nil,
             headline: "Photos, recommendations, and journal fixes",
