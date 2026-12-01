@@ -403,4 +403,28 @@ struct SeedCSVImportPlanTests {
         #expect(plan?.updatedCount == 5_000)
         #expect(elapsed < .seconds(20), "parse + plan took \(elapsed)")
     }
+
+    @Test("the plan carries the column report, and the preview text names renamed and ignored columns")
+    func columnReport() throws {
+        let file = try SeedCSVImport.parse("Seed Name,type,Qty,Price,Germ %\nBasil,Herb,2,1.99,90\n")
+        let plan = SeedCSVImport.plan(file, snapshot: Self.snapshot([]))
+        #expect(plan.columns == file.columns)
+        let renamed = SeedCSVImportText.renamedColumns(plan.columns)
+        #expect(renamed.map(\.header) == ["Seed Name", "Qty"])
+        #expect(renamed.map(\.field) == ["Name", "Packets"])
+        #expect(renamed.map(\.column) == [.name, .packets])
+        #expect(SeedCSVImportText.ignoredColumns(plan.columns) == "Price, Germ %")
+        let own = try SeedCSVImport.parse("name,variety,stored_in\nBasil,,Box\n")
+        #expect(SeedCSVImportText.renamedColumns(own.columns).isEmpty)
+        #expect(SeedCSVImportText.ignoredColumns(own.columns) == nil)
+    }
+
+    @Test("aliased identity columns switch matching on, and a matching row is an update")
+    func aliasDrivenUpdate() throws {
+        let snapshot = Self.snapshot([Self.seed("s1", name: "Basil", variety: "Genovese", company: "Johnny's", year: 2026, packets: 1)])
+        let plan = try Self.plan("Seed,Variety,Source,Year,Qty\nBasil,Genovese,Johnny's,2026,4\n", snapshot)
+        #expect(plan.matchingEnabled)
+        #expect(plan.updatedCount == 1)
+        #expect(plan.newCount == 0)
+    }
 }

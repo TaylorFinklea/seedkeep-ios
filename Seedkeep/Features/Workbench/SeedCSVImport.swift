@@ -576,6 +576,8 @@ enum SeedCSVImport {
         let newTags: [NewDependency]
         let issues: [RowIssue]
         let errorRowCount: Int
+        /// How the file's header resolved, for the preview's Columns section.
+        let columns: ColumnReport
 
         var newCount: Int { rows.count(where: { if case .create = $0.action { true } else { false } }) }
         var updatedCount: Int { rows.count(where: { if case .update = $0.action { true } else { false } }) }
@@ -767,7 +769,8 @@ enum SeedCSVImport {
             newLocations: newLocations,
             newTags: newTags,
             issues: file.issues,
-            errorRowCount: file.errorRowCount
+            errorRowCount: file.errorRowCount,
+            columns: file.columns
         )
     }
 

@@ -298,6 +298,23 @@ enum SeedCSVImportText {
     static let noMatchingNotice = "This file doesn't have all four of name, variety, company and year, so every row will be added as a new seed. Nothing will be updated. If an import is interrupted, importing this file again adds its rows again."
     static let openElsewhere = "An import is open in another window."
     static let identityExplanation = "Rows update the seed with the same name, variety, company and year. Changing one of those in the file adds a new seed instead."
+
+    /// The file's columns read under another name ("Seed Name" as Name), in file order. A column spelled
+    /// as Seedkeep spells it is not listed, so Seedkeep's own export lists none.
+    static func renamedColumns(
+        _ report: SeedCSVImport.ColumnReport
+    ) -> [(header: String, column: SeedCSVImport.Column, field: String)] {
+        report.mapped
+            .filter { SeedCSVImport.headerKey($0.header) != $0.column.canonicalKey }
+            .map { (header: $0.header, column: $0.column, field: $0.column.displayName) }
+    }
+
+    /// The columns not imported, as one line, or nil when every column was read.
+    static func ignoredColumns(_ report: SeedCSVImport.ColumnReport) -> String? {
+        report.ignored.isEmpty ? nil : report.ignored.joined(separator: ", ")
+    }
+
+    static let ignoredColumnsFooter = "These columns were not imported. They stay in your file."
 }
 
 // MARK: - Entry
@@ -418,7 +435,7 @@ private struct SeedCSVImportFlow: ViewModifier {
         guard SeedCSVImportFixture.consumeRequest(
             arguments: CommandLine.arguments, isSampleGarden: DevicePreferences.isSampleGarden
         ) else { return }
-        open { session in await session.load(data: SeedCSVImportFixture.data) }
+        open { session in await session.load(data: SeedCSVImportFixture.data(arguments: CommandLine.arguments)) }
     }
     #endif
 }
@@ -558,6 +575,25 @@ private struct SeedCSVImportPreview: View {
                     .accessibilityIdentifier("csvImport.noMatching")
                 }
             }
+            let renamed = SeedCSVImportText.renamedColumns(plan.columns)
+            let ignored = SeedCSVImportText.ignoredColumns(plan.columns)
+            if !renamed.isEmpty || ignored != nil {
+                Section {
+                    ForEach(renamed, id: \.column) { item in
+                        valueRow(item.header, item.field, id: "mapped.\(item.column.rawValue)")
+                    }
+                    if let ignored {
+                        valueRow("Not imported", ignored, id: "ignoredColumns")
+                    }
+                } header: {
+                    WBSectionHeader("Columns")
+                } footer: {
+                    if ignored != nil {
+                        Text(SeedCSVImportText.ignoredColumnsFooter)
+                            .font(.wbFootnote)
+                    }
+                }
+            }
             Section {
                 countRow("New", plan.newCount, id: "new")
                 countRow("Updated", plan.updatedCount, id: "updated")
@@ -635,7 +671,7 @@ private struct SeedCSVImportPreview: View {
         valueRow(title, value.formatted(), id: "count.\(id)")
     }
 
-    /// A title and its value side by side, stacked at accessibility sizes. The value wraps; it is never
+    /// A title and its value side by side, stacked at accessibility sizes. Both wrap; neither is ever
     /// truncated.
     @ViewBuilder
     private func valueRow(_ title: String, _ value: String, id: String) -> some View {
@@ -643,8 +679,10 @@ private struct SeedCSVImportPreview: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
         layout {
+            // A file's own header can be long ("Number of packets"), so the title wraps too.
             Text(title)
                 .foregroundStyle(WBColor.ink)
+                .fixedSize(horizontal: false, vertical: true)
             if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 8) }
             Text(value)
                 .foregroundStyle(WBColor.muted)
