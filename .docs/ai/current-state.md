@@ -1,6 +1,6 @@
 # Current State
 
-## Track B B1–B2b committed on `import-tolerance` (2026-11-30)
+## Track B B1–B3 committed on `import-tolerance` (2026-11-30)
 
 Worktree `~/git/seedkeep-ios-wt/import-tolerance`, branch `import-tolerance`
 cut from `main` (the plan named the redesign branch, now merged); Beads epic
@@ -20,7 +20,10 @@ ASCII unit words, a year's other digit runs at most two digits). Six import
 suites 122/122, Mac builds. B2b: status words; stricter than the plan
 (letters, spaces, hyphens and underscores only, so "Out of stock?" is an
 error; bare "used" dropped). "yes", "y" and "out" stay as the table has
-them. 124/124. Next: B3.
+them. 124/124. B3 `6909174`: the preview's Columns section lists renamed
+and not-imported columns (DEBUG `-SeedkeepCSVImportAliasFixture`); R4 walk
+PASS with no section for the canonical fixture; alias preview checked at
+default and the largest accessibility size. 126/126. Next: B4.
 
 ## Track A A11: website already current; deploy waits on Track B (2026-11-28)
 
