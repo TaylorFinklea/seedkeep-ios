@@ -250,6 +250,11 @@ final class SeedCSVImportCenter {
 
 /// The import's wording.
 enum SeedCSVImportText {
+    /// Shown in an empty seed library, after how to add a seed.
+    static let spreadsheetHint = "Coming from Excel or Google Sheets? Save the sheet as CSV, then import it."
+    /// The empty library's import button.
+    static let importSpreadsheetLabel = "Import a spreadsheet…"
+
     /// "Saved on this device: 12 new, 30 updated", plus any locations and tags created and any type
     /// not applied. It means saved locally, not confirmed uploaded.
     static func saved(_ report: SeedCSVImportWriter.Report, omittingTypeWarningFor omitted: Int? = nil) -> String {

@@ -551,16 +551,25 @@ struct SeedsTableView: View {
         ContentUnavailableView {
             Label("No seeds yet", systemImage: "leaf")
         } description: {
-            Text("Add a seed to start your list.")
+            Text("Add a seed to start your list. " + SeedCSVImportText.spreadsheetHint)
         } actions: {
             Button {
                 showingAdd = true
             } label: {
                 Text("Add seed")
                     .foregroundStyle(WBColor.accentInk)
+                    .frame(minHeight: SeedsLayout.controlMinHeight)
             }
             .buttonStyle(.borderedProminent)
             .tint(WBColor.accent)
+            Button {
+                showingImporter = true
+            } label: {
+                Text(SeedCSVImportText.importSpreadsheetLabel)
+                    .frame(minHeight: SeedsLayout.controlMinHeight)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("seeds.empty.import")
         }
     }
 
