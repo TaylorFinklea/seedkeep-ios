@@ -1,6 +1,6 @@
 # Current State
 
-## Track B B1–B4 committed on `import-tolerance` (2026-12-01)
+## Track B B1–B5 committed on `import-tolerance` (2026-12-01)
 
 Worktree `~/git/seedkeep-ios-wt/import-tolerance`, branch `import-tolerance`
 cut from `main` (the plan named the redesign branch, now merged); Beads epic
@@ -28,7 +28,9 @@ library offers "Import a spreadsheet…" (iPhone only when every status is
 empty; iPad/Mac table beside "Add seed", 44 pt). Checked on the iPhone and
 iPad simulators, iPad at the largest text size in both orientations;
 a11y audit PASS on rerun (first run: XCTest audit timeout on Today, untouched).
-The audit can't reach an empty library. Next: B5.
+The audit can't reach an empty library. B5 `d02ebc5`: build-56 changelog
+entry and the support question "How do I bring in my seed spreadsheet?";
+web check 0 errors, build OK, ChangelogDataTests 3/3. Next: B6.
 
 ## Track A A11: website already current; deploy waits on Track B (2026-11-28)
 
