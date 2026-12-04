@@ -120,9 +120,9 @@ updated (no sharing, iCloud, sample import); sample file
 `.docs/appstore/seedkeep-sample-seeds.csv` parses with no issues in build 55's
 importer; handoff page no longer points at sharing; `project.yml` schema
 comment dates corrected. Schema recheck: "CloudKit schema artifact matches the
-code manifest" (code vs checked-in artifact, not Production). Open: owner
-approves the store text and supplies the copyright name for
-`NSHumanReadableCopyright`.
+code manifest" (code vs checked-in artifact, not Production). The owner
+approved the store text on 2026-11-22 and supplied the copyright name
+(`e785fa3`).
 
 ## Privacy manifest and 1.0 site pages (2026-11-19)
 

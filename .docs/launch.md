@@ -20,8 +20,8 @@ Store text for 1.0. The owner approved it on 2026-11-22.
 
 Checked against the code on 2026-11-22 (Track A, A8). Two sentences depend on build 56
 (Track B, import tolerance): "reads common column names" and "tells you which columns it did
-not import". Build 55's importer accepts only Seedkeep's own column names (any capitalization)
-and ignores other columns silently. Recheck both against the shipped preview after B6. If the
+not import". Rechecked 2026-12-04 against build 56: both hold (the frame-06 preview lists six
+renamed columns and "Not imported: Price, Germ %"). If the
 Mac fallback is taken, change "iPhone, iPad and Mac" to "iPhone and iPad" and drop the Mac from
 the two "On iPad and Mac" lines.
 

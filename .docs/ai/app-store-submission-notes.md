@@ -1,6 +1,6 @@
 # App Store submission notes — Seedkeep 1.0.0 (prep, 2026-08-22; updated 2026-11-13 for N2-E guard-only scope)
 
-> Local preparation to paste/configure in App Store Connect — not evidence of an upload or submission. The build is free, with no IAP, no sign-in, no account, and no Seedkeep server. The assistant, MCP, subscription, and account-deletion surfaces are removed by N3 before this build is cut; the text below describes the post-N3 build. Current source reads version 1.0.0, build 54 (`project.yml`). The version and build that are submitted are set in R5, not here. Finalize values in ASC only after selecting the exact archive.
+> Local preparation to paste/configure in App Store Connect — not evidence of an upload or submission. The build is free, with no IAP, no sign-in, no account, and no Seedkeep server. The assistant, MCP, subscription, and account-deletion surfaces are removed by N3 before this build is cut; the text below describes the post-N3 build. The build to submit is 1.0.0 (56), cut from `9574378` on 2026-12-03. The App Store Connect checklist is `.docs/appstore/a12-submission-checklist.md`. Finalize values in ASC only after selecting the exact archive.
 
 ## App Review — "Notes for Reviewer" (paste into ASC → App Review Information)
 
@@ -17,10 +17,11 @@ in to iCloud; otherwise it shows “Sign in to iCloud”. No demo credentials ar
 needed.
 
 ADDING SEEDS WITHOUT A PACKET: The app opens empty. To see it with data, open
-Seeds, choose Import CSV (on Mac: Seeds menu → Import CSV, Shift-Command-I; on
-iPhone: the three-line menu at the top left of Seeds), and pick the attached file
-seedkeep-sample-seeds.csv. On Mac there is no packet scan; add seeds with the +
-button or by importing.
+Seeds, wait for any “Loading seeds…” to clear, choose “Import a spreadsheet…”,
+and pick the attached file seedkeep-sample-seeds.csv. Import CSV is also in the
+menu at the top left of Seeds on iPhone, under More actions (…) in the Seeds
+toolbar on iPad, and in the Seeds menu on Mac (Shift-Command-I). On Mac there is
+no packet scan; add seeds with the + button or by importing.
 
 PACKET SCANNING: Settings → AI provider offers two options.
 • Free: Apple Vision reads the packet on the device. Apple's on-device foundation
@@ -119,7 +120,7 @@ highest-resolution iPhone and iPad sets and a Mac set. App Store Connect accepts
 one to ten `.png`, `.jpeg`, or `.jpg` images per set; no alpha channel.
 
 - **iPhone 6.9-inch:** portrait `1260×2736`, `1290×2796`, or `1320×2868`.
-- **iPad 13-inch:** portrait `2064×2752` or `2048×2732`.
+- **iPad 13-inch:** portrait `2064×2752` or `2048×2732`, or landscape `2752×2064` or `2732×2048`. The 1.0 set is landscape `2752×2064`.
 
 Freeze and gate the exact 1.0 archive first. Then capture simulator screenshots
 from the same source/version at the required dimensions, using non-sensitive
@@ -129,6 +130,8 @@ Journal, and Settings. App Store Connect scales the highest-resolution sets
 for smaller displays.
 
 ## Pre-submit checklist (gates, in order)
+
+Superseded 2026-12-04 by `.docs/appstore/a12-submission-checklist.md`; kept for history.
 
 1. Correct and deploy the public homepage/privacy/support copy under
    `seedkeep-27d.30` with separate public-write authorization; recheck all three
