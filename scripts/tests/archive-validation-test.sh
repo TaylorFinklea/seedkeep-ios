@@ -8,6 +8,13 @@ RELEASE_SCRIPT="$REPO_ROOT/scripts/release.sh"
 TEST_ROOT="$(mktemp -d /private/tmp/seedkeep-archive-validation.XXXXXX)"
 trap 'rm -rf "$TEST_ROOT"' EXIT
 
+# The verifier compares against the files committed at HEAD, so the fixtures carry those.
+CLIMATE_DIR="$TEST_ROOT/committed-climate"
+mkdir -p "$CLIMATE_DIR"
+for climate_file in zip_climate.csv SOURCES.md; do
+    git -C "$REPO_ROOT" show "HEAD:Seedkeep/Resources/Climate/$climate_file" > "$CLIMATE_DIR/$climate_file"
+done
+
 fail() {
     printf 'FAIL: %s\n' "$1" >&2
     exit 1
@@ -44,6 +51,7 @@ make_fixture() {
 PLIST
     printf 'clean release executable\n' > "$app/Seedkeep"
     printf 'privacy manifest\n' > "$app/PrivacyInfo.xcprivacy"
+    cp "$CLIMATE_DIR/zip_climate.csv" "$CLIMATE_DIR/SOURCES.md" "$app/"
     cat > "$app/fixture-entitlements" <<ENTITLEMENTS
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -86,6 +94,7 @@ make_mac_fixture() {
 PLIST
     printf 'clean release executable\n' > "$app/Contents/MacOS/Seedkeep"
     printf 'privacy manifest\n' > "$app/Contents/Resources/PrivacyInfo.xcprivacy"
+    cp "$CLIMATE_DIR/zip_climate.csv" "$CLIMATE_DIR/SOURCES.md" "$app/Contents/Resources/"
     if [[ "$icon" == yes ]]; then
         printf 'icon\n' > "$app/Contents/Resources/AppIcon.icns"
     fi
@@ -197,6 +206,43 @@ assert_rejected_with 'Mac archive without an executable' "$mac_no_executable" 'a
 mac_marked="$(make_mac_fixture mac-marked)"
 printf 'payload FixtureSampleGarden payload\n' >> "$mac_marked/Products/Applications/Seedkeep.app/Contents/MacOS/Seedkeep"
 assert_rejected_with 'Mac archive with sample-garden code' "$mac_marked" 'DEBUG-only sample-garden code' macos
+
+# The verifier must trust the committed blob, not the working tree. In a scratch repository
+# whose working-tree table differs from HEAD, an archive carrying the HEAD bytes passes and one
+# carrying the working-tree bytes fails.
+scratch_repo="$TEST_ROOT/scratch-repo"
+mkdir -p "$scratch_repo/scripts" "$scratch_repo/Seedkeep/Resources/Climate"
+cp "$VERIFIER" "$scratch_repo/scripts/verify-release-archive.sh"
+cp "$CLIMATE_DIR/zip_climate.csv" "$CLIMATE_DIR/SOURCES.md" "$scratch_repo/Seedkeep/Resources/Climate/"
+git -C "$scratch_repo" init -q
+git -C "$scratch_repo" add .
+git -C "$scratch_repo" -c user.name=fixture -c user.email=fixture@example.invalid commit -qm fixture
+printf '99999,0,0,7a\n' >> "$scratch_repo/Seedkeep/Resources/Climate/zip_climate.csv"
+head_bytes="$(make_fixture head-bytes)"
+if ! PATH="$TEST_ROOT/bin:$PATH" bash "$scratch_repo/scripts/verify-release-archive.sh" "$head_bytes" 1.0.0 53 >/dev/null 2>&1; then
+    fail 'archive with the committed climate table was rejected while the working tree differed'
+fi
+worktree_bytes="$(make_fixture worktree-bytes)"
+cp "$scratch_repo/Seedkeep/Resources/Climate/zip_climate.csv" "$worktree_bytes/Products/Applications/Seedkeep.app/zip_climate.csv"
+if PATH="$TEST_ROOT/bin:$PATH" bash "$scratch_repo/scripts/verify-release-archive.sh" "$worktree_bytes" 1.0.0 53 >/dev/null 2>&1; then
+    fail 'archive with an uncommitted climate table was accepted'
+fi
+
+stale_climate="$(make_fixture stale-climate)"
+printf '99999,0,0,7a\n' >> "$stale_climate/Products/Applications/Seedkeep.app/zip_climate.csv"
+assert_rejected_with 'iOS archive with a stale climate table' "$stale_climate" 'archived zip_climate.csv differs from the committed file'
+
+no_climate="$(make_fixture no-climate)"
+rm "$no_climate/Products/Applications/Seedkeep.app/zip_climate.csv"
+assert_rejected_with 'iOS archive without the climate table' "$no_climate" 'archived app has no zip_climate.csv'
+
+stale_sources="$(make_fixture stale-sources)"
+printf 'extra line\n' >> "$stale_sources/Products/Applications/Seedkeep.app/SOURCES.md"
+assert_rejected_with 'iOS archive with a stale climate sources note' "$stale_sources" 'archived SOURCES.md differs from the committed file'
+
+mac_no_sources="$(make_mac_fixture mac-no-sources)"
+rm "$mac_no_sources/Products/Applications/Seedkeep.app/Contents/Resources/SOURCES.md"
+assert_rejected_with 'Mac archive without the climate sources note' "$mac_no_sources" 'archived app has no SOURCES.md' macos
 
 no_manifest="$(make_fixture no-manifest)"
 rm "$no_manifest/Products/Applications/Seedkeep.app/PrivacyInfo.xcprivacy"

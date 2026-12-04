@@ -44,6 +44,20 @@ enum ChangelogData {
     static let releases: [ChangelogRelease] = [
         ChangelogRelease(
             version: "1.0.0",
+            build: 57,
+            date: nil,
+            headline: "Climate data credits and fixes",
+            changes: [
+                ChangelogChange(category: .improved,
+                    text: "Settings → Data sources and Home location credit the hardiness-zone data to USDA and the PRISM Climate Group at Oregon State University."),
+                ChangelogChange(category: .fixed,
+                    text: "ZIP code locations now come from the U.S. Census Bureau, which corrects the weather location for some ZIP codes, such as several in Honolulu and San Bernardino County."),
+                ChangelogChange(category: .fixed,
+                    text: "About 300 ZIP codes missing from the 2023 zone map's ZIP list now take their zone from the map itself. To update a home ZIP you saved before, open Settings → Home location and tap Save if it is available."),
+            ]
+        ),
+        ChangelogRelease(
+            version: "1.0.0",
             build: 56,
             date: nil,
             headline: "Bring your seed spreadsheet",

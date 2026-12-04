@@ -1,10 +1,10 @@
 import Foundation
 
-/// Offline ZIP lookup over the bundled `Climate/zip_climate.csv` (every ZIP in the Census ZCTA
-/// gazetteer, zoned from the USDA Plant Hardiness Zone Map). The file parses once, on first use,
-/// behind a `static let`, which Swift initializes once and thread-safely. The first load is about
-/// one parse of 33,751 rows, so call from a detached task when it may run before the table is
-/// warm.
+/// Offline ZIP lookup over the bundled `Climate/zip_climate.csv`: the Census 2024 ZCTA
+/// Gazetteer's ZIPs and coordinates, zoned from PRISM's 2023 USDA Plant Hardiness Zone Map data
+/// (see `Resources/Climate/SOURCES.md`). The file parses once, on first use, behind a
+/// `static let`, which Swift initializes once and thread-safely. The first load is about one
+/// parse of 33,774 rows, so call from a detached task when it may run before the table is warm.
 enum ClimateLookup {
     private struct Row: Sendable {
         let latitude: Double
@@ -41,7 +41,7 @@ enum ClimateLookup {
             return [:]
         }
         var rows: [String: Row] = [:]
-        rows.reserveCapacity(33_751)
+        rows.reserveCapacity(33_774)
         // Line 1 is the header `zip,lat,lon,zone`.
         for line in text.split(separator: "\n").dropFirst() {
             let fields = line.split(separator: ",", omittingEmptySubsequences: false)

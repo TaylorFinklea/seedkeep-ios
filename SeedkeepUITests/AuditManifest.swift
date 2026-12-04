@@ -138,7 +138,7 @@ enum AuditManifest {
         AuditStop(destination: .settings, checkpoints: [.top, .pagesToEnd]),
         AuditStop(destination: .locations, checkpoints: [.top]),
         AuditStop(destination: .tags, checkpoints: [.top]),
-        AuditStop(destination: .homeLocation, checkpoints: [.top]),
+        AuditStop(destination: .homeLocation, checkpoints: [.top, .pagesToEnd]),
         AuditStop(destination: .notifications, checkpoints: [.top]),
         AuditStop(destination: .aiProvider, checkpoints: [.top]),
         AuditStop(destination: .apiKeys, checkpoints: [.top]),

@@ -1,6 +1,6 @@
 # App Store submission notes — Seedkeep 1.0.0 (prep, 2026-08-22; updated 2026-11-13 for N2-E guard-only scope)
 
-> Local preparation to paste/configure in App Store Connect — not evidence of an upload or submission. The build is free, with no IAP, no sign-in, no account, and no Seedkeep server. The assistant, MCP, subscription, and account-deletion surfaces are removed by N3 before this build is cut; the text below describes the post-N3 build. The build to submit is 1.0.0 (56), cut from `9574378` on 2026-12-03. The App Store Connect checklist is `.docs/appstore/a12-submission-checklist.md`. Finalize values in ASC only after selecting the exact archive.
+> Local preparation to paste/configure in App Store Connect — not evidence of an upload or submission. The build is free, with no IAP, no sign-in, no account, and no Seedkeep server. The assistant, MCP, subscription, and account-deletion surfaces are removed by N3 before this build is cut; the text below describes the post-N3 build. The build to submit is 1.0.0 (57), which credits the climate data (see `Seedkeep/Resources/Climate/SOURCES.md`). The App Store Connect checklist is `.docs/appstore/a12-submission-checklist.md`. Finalize values in ASC only after selecting the exact archive.
 
 ## App Review — "Notes for Reviewer" (paste into ASC → App Review Information)
 

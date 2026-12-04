@@ -247,17 +247,11 @@ enum AuditAllowlist {
         accepted(.settings, "page.1", .dynamicType,
                  .labelAndType(label: "CloudKit sync hasn’t run yet — tap “Sync now”.", type: .staticText),
                  [.lightDefault, .darkDefault], textStyle(".wbFootnote", "SettingsView.swift:253")),
-        // These three match on any Settings page: how far each page scrolls varies between runs, so
-        // they have been reported on pages 1 to 4.
+        // Matches on any Settings page: how far each page scrolls varies between runs, so it has
+        // been reported on pages 1 to 4.
         accepted(.settings, nil, .dynamicType,
                  .labelAndType(label: "Frost dates estimated from the hardiness zone", type: .staticText),
-                 [.lightDefault, .darkDefault], textStyle(".wbCaption", "SettingsView.swift:342")),
-        accepted(.settings, nil, .dynamicType,
-                 .labelAndType(label: "U.S. Census Bureau", type: .staticText),
-                 [.lightDefault, .darkDefault], textStyle(".wbBody", "SettingsView.swift:339")),
-        accepted(.settings, nil, .dynamicType,
-                 .labelAndType(label: "USDA ARS Plant Hardiness Zone Map (2023)", type: .staticText),
-                 [.lightDefault, .darkDefault], textStyle(".wbBody", "SettingsView.swift:336")),
+                 [.lightDefault, .darkDefault], textStyle(".wbCaption", "SettingsView.swift:350")),
         accepted(.settings, "page.2", .dynamicType,
                  .labelAndType(label: "Check iCloud account", type: .staticText),
                  [.lightDefault, .darkDefault], textStyle("the default body style (Label)", "SettingsView.swift:226")),
@@ -268,7 +262,7 @@ enum AuditAllowlist {
         // by identifier: its label carries the version and build, so it changes every release.
         accepted(.settings, nil, .dynamicType, .identifier("settings.versionText"),
                  [.lightDefault, .darkDefault],
-                 textStyle(".wbMonoCaption (Font.system(.caption, design: .monospaced))", "SettingsView.swift:349")),
+                 textStyle(".wbMonoCaption (Font.system(.caption, design: .monospaced))", "SettingsView.swift:357")),
         accepted(.settings, "page.3", .dynamicType,
                  .labelAndType(label: "Check iCloud account", type: .staticText),
                  [.lightDefault, .darkDefault], textStyle("the default body style (Label)", "SettingsView.swift:226")),
@@ -370,9 +364,6 @@ enum AuditAllowlist {
                 "If the element moves off palette text tokens or onto a new surface."),
         triaged(.settings, .contrast, .labelAndType(label: "Sync now", type: .staticText),
                 "Accent-colored label passes >=4.5:1; screenshot shows 'Sync now' blurred behind the tab bar at page.2/3, so audit sampled glass.",
-                "If the element moves off palette text tokens or onto a new surface."),
-        triaged(.settings, .contrast, .labelAndType(label: "U.S. Census Bureau", type: .staticText),
-                "Body text in ink (high contrast); flagged only at axxxl page.3 where it overlaps the tab bar.",
                 "If the element moves off palette text tokens or onto a new surface."),
         triaged(.settings, .dynamicType, .unresolved,
                 "No element resolved; every Settings font is Font.system(.textStyle) or WBType text style, which scale (axxxl screenshots show large text). No fixed-size fonts found.",

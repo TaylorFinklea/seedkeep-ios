@@ -50,9 +50,15 @@ struct HomeLocationSettingsView: View {
                 } header: {
                     WBSectionHeader("location")
                 } footer: {
-                    Text("Frost dates are estimates for your hardiness zone, not measurements for your ZIP.")
-                        .font(.wbFootnote)
-                        .foregroundStyle(WBColor.muted)
+                    // Oregon State University's terms ask for a prominent disclaimer beside the zone.
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Not the official USDA Plant Hardiness Zone Map.")
+                            .font(.wbFootnote)
+                            .foregroundStyle(WBColor.ink)
+                        Text("Zone from 2023 USDA Plant Hardiness Zone Map data (USDA Agricultural Research Service and PRISM Climate Group, Oregon State University: prism.oregonstate.edu/phzm, accessed December 4, 2026). Frost dates are estimates for your zone, not measurements for your ZIP.")
+                            .font(.wbFootnote)
+                            .foregroundStyle(WBColor.muted)
+                    }
                 }
             case .unknown:
                 Section {

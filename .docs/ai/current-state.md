@@ -1,5 +1,22 @@
 # Current State
 
+## Build 57: climate-data credit and Census ZIP table (2026-12-04, not uploaded)
+
+Plan `.docs/ai/plans/2026-12-04-climate-data-57.md` (A12 content-rights fix, owner
+decision "Full fix in 57").
+- `zip_climate.csv` is rebuilt from pinned PRISM 2023 and Census 2024 Gazetteer files
+  by `scripts/build-climate-resources.py`: 33,774 ZIPs, 299 zoned from PRISM's zone
+  shapefile, 17 territorial ZCTAs left out. phzmapi.org is gone.
+- Settings → Data sources and Home location credit USDA ARS and PRISM/Oregon State
+  University with URL and access date, and show "Not the official USDA Plant Hardiness
+  Zone Map."
+- `verify-release-archive.sh` now stops an upload whose climate files differ from HEAD.
+- Two plan-review rounds and the three diff reviews are recorded in the plan. Focused
+  tests pass. Next: commit, full gate, audit (Home location now pages to the end), then
+  the upload go-ahead. Testers re-save a home ZIP if Save is available.
+- Known limitation, owner-accepted: Alaska multi-part ZCTAs (99503, 99695) have remote
+  Census points.
+
 ## Track B done: merged, build 56 on TestFlight (2026-12-03)
 
 Worktree `~/git/seedkeep-ios-wt/import-tolerance`, branch `import-tolerance`
@@ -592,7 +609,7 @@ R2a restyles the app in Workbench with no behaviour change. It's on branch
 N2 brings back, fully on the device, what N1 hid. On branch
 `redesign/n1-apple-only` after N1; local only.
 - **Home location:** ZIP only, looked up in a bundled table
-  (`Seedkeep/Resources/Climate/zip_climate.csv`, 33,751 ZIPs; zone frost dates
+  (`Seedkeep/Resources/Climate/zip_climate.csv`, 33,751 ZIPs then, 33,774 from build 57; zone frost dates
   in `ZoneFrostDates.swift`; sources in `SOURCES.md`). Existing ZIPs get frost
   dates filled in at launch.
 - **Planting recommendations:** the server's rule engine and projection ported

@@ -1,5 +1,12 @@
 # Climate data: redistribution and attribution terms (researched 2026-12-04)
 
+**Resolved in build 57**, by the owner's "full fix" decision of 2026-12-04. The zones come from
+PRISM's 2023 data, the coordinates from the Census Gazetteer, and the app shows the credit and
+disclaimer; see `Seedkeep/Resources/Climate/SOURCES.md` and
+`.docs/ai/plans/2026-12-04-climate-data-57.md`. The fix described at the end of this note was
+revised after review: ZIPs missing from PRISM's list take the zone shapefile's zone, not a
+neighbour's.
+
 The research behind the open check in `Seedkeep/Resources/Climate/SOURCES.md`.
 It was read from the primary sources on 2026-12-04, and two skeptic agents
 checked each key claim. This is not legal advice.

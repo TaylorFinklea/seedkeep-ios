@@ -65,6 +65,17 @@ encryption_type="$(plutil -type ITSAppUsesNonExemptEncryption "$info_plist" 2>/d
 encryption="$(plist_value ITSAppUsesNonExemptEncryption)" || fail 'archived app is missing the export-compliance declaration'
 [[ "$encryption_type" == bool && "$encryption" == false ]] || fail 'archived app is missing the export-compliance declaration'
 
+# The climate table and its sources note must be the files committed at HEAD, the release
+# commit, not whatever is in the working tree. This runs before export, so a stale table stops
+# the upload.
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+for climate_file in zip_climate.csv SOURCES.md; do
+    [[ -f "$resources_dir/$climate_file" ]] || fail "archived app has no $climate_file"
+    git -C "$repo_root" show "HEAD:Seedkeep/Resources/Climate/$climate_file" \
+        | cmp -s - "$resources_dir/$climate_file" \
+        || fail "archived $climate_file differs from the committed file"
+done
+
 if [[ "$platform" == macos ]]; then
     [[ -f "$resources_dir/AppIcon.icns" ]] || fail 'archived Mac app has no app icon'
     expect_value LSApplicationCategoryType public.app-category.lifestyle 'app category'

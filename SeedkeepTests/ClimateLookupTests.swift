@@ -2,8 +2,9 @@ import Testing
 import Foundation
 @testable import Seedkeep
 
-// The bundled table is Seedkeep/Resources/Climate/zip_climate.csv, built from the server's ZIP
-// dataset by scripts/build-climate-resources.py. The rows below are copied from that file.
+// The bundled table is Seedkeep/Resources/Climate/zip_climate.csv, built by
+// scripts/build-climate-resources.py from the Census 2024 ZCTA Gazetteer and PRISM's 2023 zone
+// data (Resources/Climate/SOURCES.md). The rows below are copied from that file.
 
 @Suite("ClimateLookup — bundled ZIP table")
 struct ClimateLookupTests {
@@ -12,8 +13,8 @@ struct ClimateLookupTests {
         let climate = ClimateLookup.climate(forZip: "10001")
         #expect(climate == HomeClimate(
             zip: "10001",
-            latitude: 40.75074,
-            longitude: -73.99653,
+            latitude: 40.750649,
+            longitude: -73.997298,
             usdaZone: "7b",
             avgLastFrost: "04-01",
             avgFirstFrost: "11-08"
@@ -33,6 +34,46 @@ struct ClimateLookupTests {
         #expect(ClimateLookup.climate(forZip: "90001")?.usdaZone == "10b")
         #expect(ClimateLookup.climate(forZip: "99501")?.usdaZone == "5a")
         #expect(ClimateLookup.climate(forZip: "02139")?.usdaZone == "6b")
+    }
+
+    @Test("ZIP locations are the Census points, not the old shared or offshore points")
+    func censusLocations() {
+        // Build 56 put several Honolulu ZIPs in the ocean and several San Bernardino County ZIPs
+        // at one shared desert point.
+        let honolulu = ClimateLookup.climate(forZip: "96848")
+        #expect(honolulu?.latitude == 21.301329)
+        #expect(honolulu?.longitude == -157.814276)
+        #expect(honolulu?.usdaZone == "12b")
+        let lomaLinda = ClimateLookup.climate(forZip: "92350")
+        #expect(lomaLinda?.latitude == 34.05294)
+        #expect(lomaLinda?.longitude == -117.261599)
+        #expect(lomaLinda?.usdaZone == "10a")
+    }
+
+    @Test("a ZIP missing from PRISM's ZIP list takes the zone map's zone at its Census point")
+    func zoneFromTheMap() {
+        let boston = ClimateLookup.climate(forZip: "02199")
+        #expect(boston?.usdaZone == "7a")
+        #expect(boston?.latitude == 42.347476)
+        #expect(boston?.longitude == -71.082033)
+        let fortShafter = ClimateLookup.climate(forZip: "96858")
+        #expect(fortShafter?.usdaZone == "12b")
+        #expect(fortShafter?.latitude == 21.344563)
+        #expect(fortShafter?.longitude == -157.883446)
+    }
+
+    @Test("a territorial ZCTA outside PRISM's zone layers is left out")
+    func territoryLeftOut() {
+        #expect(ClimateLookup.climate(forZip: "00802") == nil)
+    }
+
+    @Test("every row of the shipped table parses and has frost dates for its zone")
+    func everyRowResolves() {
+        // A row that fails to parse, or whose zone is missing from ZoneFrostDates, returns nil.
+        let resolved = (0..<100_000).filter {
+            ClimateLookup.climate(forZip: String(format: "%05d", $0)) != nil
+        }
+        #expect(resolved.count == 33_774)
     }
 
     @Test("an unknown ZIP returns nil")
