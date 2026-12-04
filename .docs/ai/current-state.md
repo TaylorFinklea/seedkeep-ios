@@ -20,8 +20,8 @@ decision "Fix it in 57", notifications credited in the app only).
   screenshot evidence, and no app code changed (plan, "Accessibility audit"). The rerun
   passed all four configurations with 0 unallowlisted findings.
 - Uploaded to TestFlight 2026-12-04 by `release.sh` (owner go-ahead "Upload build 57"):
-  gate passed again, archive verified as 1.0.0 (57), bump committed `3165fc8`. Not
-  pushed. Next: owner checks build 57 in TestFlight once processed.
+  gate passed again, archive verified as 1.0.0 (57), bump committed `3165fc8`. Pushed
+  2026-12-04. Next: owner checks build 57 in TestFlight once processed.
 - DEBUG `-SeedkeepFixture -SeedkeepFixtureForecast` gives the sample garden a mild
   10-day forecast, so both placements can be checked. Checked on the iPhone simulator
   in light, dark and the largest text size; WeatherKit served the real mark, and the
