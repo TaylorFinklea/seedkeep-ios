@@ -137,9 +137,15 @@ enum AuditAllowlist {
         accepted(.journalEntry, "top", .dynamicType,
                  .labelAndType(label: "Save", type: .button),
                  [.lightDefault, .darkDefault, .lightAXXXL, .darkAXXXL], toolbarButton),
-        accepted(.homeLocation, "top", .dynamicType,
+        // Any checkpoint: since build 57 Home location also pages to its end, and the toolbar stays.
+        accepted(.homeLocation, nil, .dynamicType,
                  .labelAndType(label: "Save", type: .button),
                  [.lightDefault, .darkDefault, .lightAXXXL, .darkAXXXL], toolbarButton),
+        accepted(.homeLocation, "page.1", .dynamicType, .unresolved, [.lightAXXXL, .darkAXXXL],
+                 Justification(
+                    reason: "Since build 57 pages Home location, light and dark XXXL each report three Dynamic Type findings at page.1 with no element. The 2026-12-04 light and dark XXXL page.1 screenshots (one image per configuration for all four page.1 findings) show the ZIP value, the four location rows and the first footer line at the largest size; the toolbar Save is accepted above, and the second footer paragraph is below the tab bar. Every font Seedkeep sets in this state is a text style: the default body style (TextField, LabeledContent), .wbFootnote (footers) and .wbSectionLabel (section headers).",
+                    recheck: "If a later audit names an element for this finding, or reports a different count."),
+                 maxMatches: 3),
         accepted(.whatsNew, "top", .dynamicType,
                  .labelAndType(label: "Close", type: .button),
                  [.lightDefault, .darkDefault, .lightAXXXL, .darkAXXXL], toolbarButton),
@@ -247,11 +253,24 @@ enum AuditAllowlist {
         accepted(.settings, "page.1", .dynamicType,
                  .labelAndType(label: "CloudKit sync hasn’t run yet — tap “Sync now”.", type: .staticText),
                  [.lightDefault, .darkDefault], textStyle(".wbFootnote", "SettingsView.swift:253")),
-        // Matches on any Settings page: how far each page scrolls varies between runs, so it has
-        // been reported on pages 1 to 4.
+        // These match on any Settings page: how far each page scrolls varies between runs. The frost
+        // dates line has been reported on pages 1 to 4, and the build 57 credit lines on pages 1 to 3.
         accepted(.settings, nil, .dynamicType,
                  .labelAndType(label: "Frost dates estimated from the hardiness zone", type: .staticText),
                  [.lightDefault, .darkDefault], textStyle(".wbCaption", "SettingsView.swift:350")),
+        // The build 57 climate credit, which replaced two lines accepted here on the same grounds.
+        accepted(.settings, nil, .dynamicType,
+                 .labelAndType(label: "2023 USDA Plant Hardiness Zone Map data", type: .staticText),
+                 [.lightDefault, .darkDefault], textStyle(".wbBody", "SettingsView.swift:338")),
+        accepted(.settings, nil, .dynamicType,
+                 .labelAndType(label: "Not the official USDA Plant Hardiness Zone Map.", type: .staticText),
+                 [.lightDefault, .darkDefault], textStyle(".wbBody", "SettingsView.swift:341")),
+        accepted(.settings, nil, .dynamicType,
+                 .labelAndType(label: "USDA Agricultural Research Service and PRISM Climate Group, Oregon State University: prism.oregonstate.edu/phzm, accessed December 4, 2026.", type: .staticText),
+                 [.lightDefault, .darkDefault], textStyle(".wbCaption", "SettingsView.swift:344")),
+        accepted(.settings, nil, .dynamicType,
+                 .labelAndType(label: "ZIP code locations: U.S. Census Bureau", type: .staticText),
+                 [.lightDefault, .darkDefault], textStyle(".wbBody", "SettingsView.swift:347")),
         accepted(.settings, "page.2", .dynamicType,
                  .labelAndType(label: "Check iCloud account", type: .staticText),
                  [.lightDefault, .darkDefault], textStyle("the default body style (Label)", "SettingsView.swift:226")),
@@ -404,6 +423,14 @@ enum AuditAllowlist {
         triaged(.settings, .textClipped, .unresolved,
                 "No element resolved; axxxl screenshot shows Settings rows wrapping onto multiple lines with no truncation, and Settings is not a core flow.",
                 "If a later audit names an element for this screen and type."),
+        // Dark default flagged it at page.2 on 2026-12-04; that run's element screenshot shows the whole
+        // line, and it wraps at larger sizes (no lineLimit). Layout does not depend on appearance.
+        accepted(.settings, nil, .textClipped,
+                 .labelAndType(label: "ZIP code locations: U.S. Census Bureau", type: .staticText),
+                 [.lightDefault, .darkDefault],
+                 Justification(
+                    reason: "Data sources line (.wbBody, no lineLimit) at SettingsView.swift:347: shown in full at default size and free to wrap, so the clipping check's warning is a heuristic.",
+                    recheck: "If the line gains a line limit or a custom layout.")),
         triaged(.settings, .textClipped, .labelAndType(label: "Check iCloud account", type: .staticText),
                 "Label in a Button row wraps by default (no lineLimit); flagged at default size, so only a heuristic warning. Settings not core flow.",
                 "If the row gains a line limit or a custom layout."),

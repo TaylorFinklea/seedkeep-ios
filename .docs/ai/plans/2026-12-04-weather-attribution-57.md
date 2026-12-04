@@ -225,3 +225,41 @@ Round 2 (after material fixes; same three reviewers):
 - Gemini lows: the cache-retention loader count is **adopted** (same as Codex). The stale
   test's equal-scores check is weak on its own, but its `usedForecast` check fails under
   the "drop the stale forecast" mutant, which was run. **Rejected.**
+
+## Accessibility audit on `a76df34` (2026-12-04)
+
+The audit failed with 33 unallowlisted findings, all from the climate commit `07b42f6`,
+none from the Apple Weather change:
+- Settings › Data sources: the four new credit lines (Dynamic Type, light and dark
+  default, pages 1–3), which replaced two lines whose entries that commit removed, and
+  one clipping finding for "ZIP code locations: U.S. Census Bureau" (dark default, page.2).
+  The element screenshot shows that line whole.
+- Home location page.1, new since that commit pages the screen, at light and dark XXXL:
+  the toolbar Save (accepted at `top`) and three Dynamic Type findings with no element.
+  Both page.1 screenshots show the visible text at the largest size.
+
+Fix: allowlist entries only (`SeedkeepUITests/AuditAllowlist.swift`), on the precedents
+already in the file; no app code changed.
+
+Diff review (Codex, Gemini, Sonnet):
+- **Adopted**:
+  - The Home location reason now cites the light and the dark XXXL screenshots (Gemini,
+    high), and names only the fonts Seedkeep sets in that state (Codex medium, Gemini
+    medium): the toolbar Save is system-drawn, and `.wbCaption` shows only for an unknown ZIP.
+  - The comment says which lines were seen on which pages (Codex, low).
+  - The clipping entry cites the `.font` line, :347 (Sonnet, Gemini, low).
+- **Rejected**:
+  - *Narrow the clipping entry to dark default at page.2* (Codex medium, Gemini low).
+    Settings entries match any page because paging varies between runs, and the line's
+    layout does not depend on appearance; the existing wrap entries use the same reasoning.
+  - *An element-less entry capped at 3 could hide a new defect* (Codex, Gemini medium).
+    The audit names no element, so only the count can be checked. This is the same as
+    the Add Seed entry, and the recheck condition covers a change.
+  - *Keep Save at `top` and add page.1 only* (Codex, Gemini low). It is the same system
+    button at every scroll position.
+  - *"Every font" is broader than the screenshot* (Sonnet, low). The reason presents that
+    as checked in the code, separate from what the screenshots show.
+
+Rerun on this allowlist: PASS, all four configurations, 0 unallowlisted findings.
+The three unnamed Home location findings recurred at page.1 in both XXXL configurations,
+and the credit lines on Settings pages 1–3. The clipping finding did not recur.

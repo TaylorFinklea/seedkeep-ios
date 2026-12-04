@@ -14,7 +14,11 @@ decision "Fix it in 57", notifications credited in the app only).
 - Seed detail shows the credit only for seeds with growing info (from a packet scan);
   the reviewer notes send App Review to Settings → Notifications instead.
 - Two diff-review rounds (Codex, Gemini, Sonnet) are recorded in the plan. Gate passed:
-  Kit 25, CloudKit 176, iOS 1,495, Mac 1,510. Next: commit, audit, then the upload go-ahead.
+  Kit 25, CloudKit 176, iOS 1,495, Mac 1,510. Committed `a76df34`.
+- The audit on `a76df34` failed on findings from the climate commit `07b42f6`: the
+  Data sources credit lines and Home location's new page.1. They are allowlisted with
+  screenshot evidence, and no app code changed (plan, "Accessibility audit"). The rerun
+  passed all four configurations with 0 unallowlisted findings. Next: the upload go-ahead.
 - DEBUG `-SeedkeepFixture -SeedkeepFixtureForecast` gives the sample garden a mild
   10-day forecast, so both placements can be checked. Checked on the iPhone simulator
   in light, dark and the largest text size; WeatherKit served the real mark, and the
