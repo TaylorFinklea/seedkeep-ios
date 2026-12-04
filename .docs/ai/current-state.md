@@ -80,7 +80,8 @@ green highlight. Frame 06 (import preview, alias fixture) captured
 2026-12-03 from `main` `2cc980a` on both: Columns lists six renamed columns and
 "Not imported: Price, Germ %". Retaken after `b4aa70d` gave the alias fixture a
 Variety column: no warning card, New 2 / Updated 1. All 12 iPhone/iPad files
-verify at size with no alpha. Open:
+verify at size with no alpha. Owner approved all 12 on 2026-12-04; the owner
+uploads them in App Store Connect. Open:
 Mac frames wait on the owner (Screen Recording) and on macOS in App Store
 Connect. Today shows a seedless fixture note as "Untitled seed".
 
