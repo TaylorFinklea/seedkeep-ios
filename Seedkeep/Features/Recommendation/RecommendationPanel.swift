@@ -132,6 +132,7 @@ struct RecommendationPanel: View {
             // Date axis labels. At large text sizes the middle label goes first, then the two ends
             // stack, so no label is truncated.
             let start = axisLabel(shortDate(anchorStr) ?? "Today")
+                .accessibilityIdentifier("recommendation.axisStart")
             let end = axisLabel("+60D")
             ViewThatFits(in: .horizontal) {
                 HStack {

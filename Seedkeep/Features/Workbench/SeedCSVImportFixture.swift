@@ -1,6 +1,7 @@
 // A bundled CSV for sample-garden screenshots of the import preview (R4, slice C). DEBUG builds only:
 // the whole file is compiled out of Release. Launch with `-SeedkeepFixture -SeedkeepCSVImportFixture`
-// and the first Seeds screen opens the preview of `csv` once, without the Files picker.
+// and the first Seeds screen opens the preview of `csv` once, without the Files picker. Add
+// `-SeedkeepCSVImportAliasFixture` to preview `aliasCSV` instead (a sheet with its own headers).
 #if DEBUG
 import Foundation
 
@@ -20,6 +21,22 @@ enum SeedCSVImportFixture {
     """
 
     static var data: Data { Data(csv.utf8) }
+
+    static let aliasLaunchArgument = "-SeedkeepCSVImportAliasFixture"
+
+    /// A gardener's own sheet: six renamed columns, two not imported (Price, Germ %).
+    static let aliasCSV = """
+    Seed Name,Crop,Source,Year Purchased,Qty,Location,Price,Germ %
+    Brandywine,Tomato,Baker Creek,3/15/2025,3 pkts,Seed box,3.50,85
+    Moon and Stars,Watermelon,Baker Creek,2024,1,Seed fridge,4.00,
+    Sugar Ann,Pea,Johnny's,2026,2 packets,Seed box,3.25,90
+
+    """
+
+    /// The alias sheet when its argument is present (added to `launchArgument`, never alone), else `csv`.
+    static func data(arguments: [String]) -> Data {
+        arguments.contains(aliasLaunchArgument) ? Data(aliasCSV.utf8) : data
+    }
 
     @MainActor private static var consumed = false
 

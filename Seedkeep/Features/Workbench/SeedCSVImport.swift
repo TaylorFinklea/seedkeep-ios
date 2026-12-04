@@ -14,7 +14,8 @@ enum SeedCSVImport {
     /// Files with more data rows than this are refused, and nothing is imported.
     static let maxDataRows = 5_000
 
-    /// The columns the import reads. `window` is exported but ignored, like any unknown column.
+    /// The columns the import reads. A header names them in Seedkeep's spelling, a respelling or an
+    /// alias (`SeedCSVImportHeader.swift`). Export's `window` column is skipped on re-import.
     enum Column: String, CaseIterable, Hashable, Sendable {
         case name, variety, type, company, year, packets, status
         case storedIn = "stored_in"
@@ -34,7 +35,7 @@ enum SeedCSVImport {
         static let notUTF8 = FatalError(message: "This file isn't UTF-8 text. Save it as “CSV UTF-8” and try again.")
         static let unreadable = FatalError(message: "Couldn't read this file. Check that it's downloaded and try again.")
         static let noHeader = FatalError(message: "This file is empty. The first line should name the columns, starting with “name”.")
-        static let noNameColumn = FatalError(message: "This file has no “name” column, so no seed can be read from it.")
+        static let noNameColumn = FatalError(message: "This file has no column Seedkeep can use as the seed name. Check that the first row holds the column names, that the columns are separated by commas, and that one of them is named “Name”, “Seed” or “Variety”.")
         static let tooManyRows = FatalError(message: "This file has more than 5,000 seeds. Split it into smaller files and import each one.")
 
         static func unterminatedQuote(line: Int) -> FatalError {
@@ -280,14 +281,17 @@ enum SeedCSVImport {
     }
 
     struct ParsedFile: Equatable, Sendable {
-        /// The known columns the header has.
-        let present: Set<Column>
+        /// How the header resolved: the cells read and the cells not imported.
+        let columns: ColumnReport
         /// Valid rows, in file order.
         let rows: [Row]
         /// Every row and cell problem, in file order.
         let issues: [RowIssue]
         /// How many rows had a problem (a row with two bad cells counts once).
         let errorRowCount: Int
+
+        /// The known columns the header has.
+        var present: Set<Column> { Set(columns.mapped.map(\.column)) }
 
         var matchingEnabled: Bool { SeedCSVImport.identityColumns.isSubset(of: present) }
     }
@@ -298,22 +302,15 @@ enum SeedCSVImport {
         let all = try records(text.unicodeScalars.first == "\u{FEFF}" ? String(text.unicodeScalars.dropFirst()) : text)
         guard let header = all.first else { throw .noHeader }
 
+        let columns = try resolveColumns(header)
+        // A title row above the header: the "check that the first row holds the column names" error.
+        if let first = all.dropFirst().first, isTitleRow(header, before: first) { throw .noNameColumn }
         var columnIndex: [Column: Int] = [:]
         var headerNames: [Column: String] = [:]
-        var seenHeaders: Set<String> = []
-        for (index, raw) in header.fields.enumerated() {
-            let spelled = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-            let folded = normalized(spelled)
-            guard !folded.isEmpty else { continue }
-            guard seenHeaders.insert(folded).inserted else {
-                throw .duplicateColumn(spelled, line: header.line)
-            }
-            if let column = Column(rawValue: folded) {
-                columnIndex[column] = index
-                headerNames[column] = spelled
-            }
+        for mapped in columns.mapped {
+            columnIndex[mapped.column] = mapped.index
+            headerNames[mapped.column] = mapped.header
         }
-        guard columnIndex[.name] != nil else { throw .noNameColumn }
         let dataRecords = all.dropFirst()
         guard dataRecords.count <= maxDataRows else { throw .tooManyRows }
 
@@ -355,21 +352,21 @@ enum SeedCSVImport {
             if let raw = cell(.tags) { row.tags = splitTags(unguard(raw)) }
 
             if let raw = cell(.year)?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
-                if let year = Int(raw), (1900...2100).contains(year) {
+                if let year = lenientYear(raw) {
                     row.year = year
                 } else {
                     fail(.year, "“\(raw)” isn't a year from 1900 to 2100.")
                 }
             }
             if let raw = cell(.packets)?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
-                if let packets = Int(raw), packets >= 0 {
+                if let packets = lenientCount(raw) {
                     row.packets = packets
                 } else {
                     fail(.packets, "“\(raw)” isn't a whole number of packets (0 or more).")
                 }
             }
             if let raw = cell(.status)?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
-                if let state = SeedState(rawValue: raw.lowercased()) {
+                if let state = lenientStatus(raw) {
                     row.status = state
                 } else {
                     fail(.status, "“\(raw)” isn't a status. Use active, wishlist, saved or archived.")
@@ -384,7 +381,7 @@ enum SeedCSVImport {
             }
         }
         return ParsedFile(
-            present: Set(columnIndex.keys),
+            columns: columns,
             rows: rows,
             issues: issues,
             errorRowCount: errorRows
@@ -579,6 +576,8 @@ enum SeedCSVImport {
         let newTags: [NewDependency]
         let issues: [RowIssue]
         let errorRowCount: Int
+        /// How the file's header resolved, for the preview's Columns section.
+        let columns: ColumnReport
 
         var newCount: Int { rows.count(where: { if case .create = $0.action { true } else { false } }) }
         var updatedCount: Int { rows.count(where: { if case .update = $0.action { true } else { false } }) }
@@ -770,7 +769,8 @@ enum SeedCSVImport {
             newLocations: newLocations,
             newTags: newTags,
             issues: file.issues,
-            errorRowCount: file.errorRowCount
+            errorRowCount: file.errorRowCount,
+            columns: file.columns
         )
     }
 

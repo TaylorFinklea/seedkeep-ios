@@ -71,7 +71,10 @@ struct LibraryView: View {
                     }
                 } else if visibleRows.isEmpty {
                     Section {
-                        emptyState(rowsInSelectedState: selectedRows, searchMatches: visibleRows)
+                        emptyState(
+                            rowsInSelectedState: selectedRows, searchMatches: visibleRows,
+                            libraryIsEmpty: rows.isEmpty
+                        )
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                     }
@@ -257,10 +260,22 @@ struct LibraryView: View {
     }
 
     @ViewBuilder
-    private func emptyState(rowsInSelectedState: [SeedTableRow], searchMatches: [SeedTableRow]) -> some View {
+    private func emptyState(
+        rowsInSelectedState: [SeedTableRow], searchMatches: [SeedTableRow], libraryIsEmpty: Bool
+    ) -> some View {
         switch SeedsListText.emptyState(rowsInSelectedState: rowsInSelectedState, searchMatches: searchMatches) {
         case .noSeeds:
-            WBEmptyState(title: "No seeds yet", message: "Tap + to add a seed.", systemImage: "leaf")
+            // `.noSeeds` means the selected status tab is empty; only an empty library offers an import.
+            if libraryIsEmpty {
+                WBEmptyState(
+                    title: "No seeds yet",
+                    message: "Tap + to add a seed. " + SeedCSVImportText.spreadsheetHint,
+                    systemImage: "leaf",
+                    action: (SeedCSVImportText.importSpreadsheetLabel, { showingImporter = true })
+                )
+            } else {
+                WBEmptyState(title: "No seeds yet", message: "Tap + to add a seed.", systemImage: "leaf")
+            }
         case .noMatches:
             WBEmptyState(title: "No matches", message: "Try a different search.", systemImage: "magnifyingglass")
         case .hasResults:

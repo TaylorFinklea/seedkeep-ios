@@ -42,6 +42,19 @@
     the Seeds menu in the menu bar.
   </p>
 
+  <h3>How do I bring in my seed spreadsheet?</h3>
+  <p>
+    In Excel, Google Sheets or Numbers, save or download the sheet as CSV (in
+    Excel, choose “CSV UTF-8”). In Seedkeep, open Seeds and choose Import CSV…
+    from the menu at the top left on iPhone, or from More actions in the toolbar
+    on iPad and Mac. The first row must hold the column names, with no title row
+    above it. Seedkeep
+    reads columns named for the seed's name or variety, crop or type, company or
+    source, year, quantity or packets, status, location, tags and notes. Before
+    anything is saved, a preview shows how many seeds will be added or updated and
+    lists any columns Seedkeep did not import. Those columns stay in your file.
+  </p>
+
   <h3>BYOK says that no API key is configured.</h3>
   <p>
     Open Settings → API keys and save a key for Anthropic or OpenAI, then choose
