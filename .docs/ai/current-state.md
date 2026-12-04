@@ -76,7 +76,11 @@ fits). Frame 02 (Brandywine with three photos) uses Unsplash License photos,
 downloaded with owner approval 2026-11-27: `JtbzOxGL12M` (Anil Jose Xavier),
 `iB5mhiL1jZc` (Marine Le Gac), `be_6TtI4Xfs` (Artem Korolev). On iPad the
 selected table row hides its green Status and Stored-in text against the
-green highlight. Open: frame 06 waits on Track B;
+green highlight. Frame 06 (import preview, alias fixture) captured
+2026-12-03 from `main` `2cc980a` on both: Columns lists six renamed columns and
+"Not imported: Price, Germ %"; a warning card heads it because the sample
+sheet has no Variety column (owner to judge). All 12 iPhone/iPad files
+verify at size with no alpha. Open:
 Mac frames wait on the owner (Screen Recording) and on macOS in App Store
 Connect. Today shows a seedless fixture note as "Untitled seed".
 
