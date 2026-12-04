@@ -35,8 +35,18 @@ PACKET SCANNING: Settings → AI provider offers two options.
 
 WEATHERKIT: WeatherKit refines planting windows and powers opted-in weather
 warnings. The app sends the coordinates of the home location to Apple WeatherKit.
-Those coordinates are derived from the ZIP code the user enters. Apple Weather
-attribution appears at Settings → Notifications.
+Those coordinates are derived from the ZIP code the user enters. The Apple
+Weather mark, a note that Seedkeep modifies the data, and a link to Apple's
+data sources appear wherever forecast-based guidance is shown. To see them:
+1. Settings → Home location: enter a ZIP code (for example 97330) and tap Save.
+2. Settings → Notifications: switch on Frost warnings and allow notifications.
+   The credit is at the foot of the Weather watch section.
+Seed detail also shows the credit under a planting window shaped by the
+forecast. That needs a seed with growing info (such as frost tolerance or
+days to maturity), which comes from scanning a packet; imported or
+hand-typed seeds show no planting window.
+The frost, heat and watering notifications are short alerts; the credit for
+them is in that Weather watch section, which shows while any of them is on.
 
 LOCATION: Settings → Home location accepts a manually entered 5-digit US ZIP code.
 The ZIP is looked up in a table bundled in the app (no network request), for USDA

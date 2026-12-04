@@ -173,7 +173,10 @@ struct WarningCopyTests {
 
     @Test("WeatherKit attribution")
     func weatherKitAttribution() {
-        #expect(WarningCopy.weatherKitAttribution == "Weather")
-        #expect(WarningCopy.weatherKitAttributionURL == "https://weatherkit.apple.com/legal-attribution.html")
+        #expect(WarningCopy.weatherAttributionName == "Apple Weather")
+        #expect(WarningCopy.weatherDataSourcesLink == "Other data sources")
+        // Voice Control matches the visible words, so the spoken label starts with them.
+        #expect(WarningCopy.weatherDataSourcesAccessibilityLabel.hasPrefix(WarningCopy.weatherDataSourcesLink))
+        #expect(URL(string: WarningCopy.weatherDataSourcesURL)?.host == "developer.apple.com")
     }
 }

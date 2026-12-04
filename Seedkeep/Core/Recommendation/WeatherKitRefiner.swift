@@ -9,6 +9,10 @@ struct RefinedRecommendation {
     var dailyScores: [Double]
     var scoresAnchorDate: String
     var weatherNote: String?
+    /// True when a non-empty forecast went into this result, so the screen showing it credits
+    /// Apple Weather. False when the forecast was empty (no fetch yet, a failed fetch with
+    /// nothing cached, or sample-garden mode) and the baseline came back unchanged.
+    var usedForecast: Bool
 }
 
 struct ForecastDay: Sendable {
@@ -57,7 +61,8 @@ struct WeatherKitRefiner {
                 verdict: verdict,
                 dailyScores: scores,
                 scoresAnchorDate: anchorDate,
-                weatherNote: nil
+                weatherNote: nil,
+                usedForecast: false
             )
         }
 
@@ -141,7 +146,8 @@ struct WeatherKitRefiner {
             verdict: currentVerdict,
             dailyScores: currentScores,
             scoresAnchorDate: anchorDate,
-            weatherNote: weatherNote
+            weatherNote: weatherNote,
+            usedForecast: true
         )
     }
 

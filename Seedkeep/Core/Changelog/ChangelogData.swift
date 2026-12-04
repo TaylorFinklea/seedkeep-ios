@@ -54,6 +54,8 @@ enum ChangelogData {
                     text: "ZIP code locations now come from the U.S. Census Bureau, which corrects the weather location for some ZIP codes, such as several in Honolulu and San Bernardino County."),
                 ChangelogChange(category: .fixed,
                     text: "About 300 ZIP codes missing from the 2023 zone map's ZIP list now take their zone from the map itself. To update a home ZIP you saved before, open Settings → Home location and tap Save if it is available."),
+                ChangelogChange(category: .fixed,
+                    text: "Planting windows that use the weather forecast, and Weather watch in Settings → Notifications, now show the Apple Weather mark and a link to its data sources."),
             ]
         ),
         ChangelogRelease(

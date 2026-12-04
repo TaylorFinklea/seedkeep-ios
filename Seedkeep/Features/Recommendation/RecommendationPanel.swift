@@ -52,6 +52,10 @@ struct RecommendationPanel: View {
             gradientBar(for: rec)
             weatherNoteRow
             reasoningRow(for: rec)
+            // A forecast shaped this window, so Apple Weather is credited beside it.
+            if refined?.usedForecast == true {
+                WeatherAttributionView()
+            }
         }
     }
 
@@ -504,7 +508,8 @@ private func makeSampleRecommendation(
         verdict: "plant_now",
         dailyScores: (0..<60).map { i in min(max(0.95 * exp(-pow(Double(i) - 25, 2) / 180), 0), 1) },
         scoresAnchorDate: "2026-05-01",
-        weatherNote: "Next 10 days look ideal."
+        weatherNote: "Next 10 days look ideal.",
+        usedForecast: true
     )
     return Form {
         Section("Planting window") {

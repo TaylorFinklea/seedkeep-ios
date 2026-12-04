@@ -52,6 +52,7 @@ struct FrostRuleTests {
             forecast: forecast
         )
         #expect(result.verdict == "plant_soon")
+        #expect(result.usedForecast)
         // Scores at/before frost day (indices 0..2) should be zeroed
         #expect(result.dailyScores[0] == 0.0)
         #expect(result.dailyScores[1] == 0.0)
@@ -341,6 +342,7 @@ struct IdealStretchRuleTests {
         )
         #expect(result.weatherNote == "Next 10 days look ideal.")
         #expect(result.verdict == "plant_now")
+        #expect(result.usedForecast)
         for score in result.dailyScores {
             #expect(score > 0.0)
         }
@@ -380,5 +382,7 @@ struct IdealStretchRuleTests {
         #expect(result.verdict == "plant_now")
         #expect(result.dailyScores == baseScores)
         #expect(result.weatherNote == nil)
+        // Nothing from Apple Weather went into it, so no attribution is owed.
+        #expect(result.usedForecast == false)
     }
 }

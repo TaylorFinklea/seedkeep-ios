@@ -158,21 +158,9 @@ struct NotificationsSettingsView: View {
                 } header: {
                     WBSectionHeader("weather watch")
                 } footer: {
-                    // Apple WeatherKit attribution — App Store
-                    // review requirement (spec §8).
-                    Button {
-                        if let url = URL(string: "https://weatherkit.apple.com/legal-attribution.html") {
-                            openURL(url)
-                        }
-                    } label: {
-                        Text("Weather")
-                            .font(.wbFootnote)
-                            .foregroundStyle(WBColor.accent)
-                            .underline()
-                            .frame(minHeight: WBMetrics.minTouchTarget, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                    // Apple Weather credit while any weather warning is on (WeatherKit terms; App Review
+                    // guideline 5.2.5). The warnings' notifications can't carry it, so it lives here.
+                    WeatherAttributionView()
                 }
             }
         }

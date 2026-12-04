@@ -15,6 +15,8 @@ public final class RecommendationStore {
 
     private let preferences: AppPreferences
     private let forecastSource: ForecastSource
+    /// The clock for the forecast's TTL. Tests inject one to expire the cache.
+    private let now: () -> Date
 
     /// The local calendar day the windows are computed for. It is observed, so a view that shows a window re-renders
     /// when the day or the time zone changes, instead of holding yesterday's advice.
@@ -42,9 +44,10 @@ public final class RecommendationStore {
         self.init(preferences: preferences, forecastSource: WeatherKitRefiner.fetchForecast)
     }
 
-    init(preferences: AppPreferences, forecastSource: @escaping ForecastSource) {
+    init(preferences: AppPreferences, forecastSource: @escaping ForecastSource, now: @escaping () -> Date = Date.init) {
         self.preferences = preferences
         self.forecastSource = forecastSource
+        self.now = now
         // Midnight, a time-zone change, and returning to the app can each change the day.
         let names: [Notification.Name] = [
             .NSCalendarDayChanged,
@@ -181,7 +184,7 @@ public final class RecommendationStore {
     /// The forecast for `key`: the cached one while it is fresh and was fetched for the same key, else a new fetch.
     /// nil when the location or the day changed while the fetch was in flight, so that stale result is dropped.
     private func ensureForecast(for key: ForecastKey) async -> [ForecastDay]? {
-        let now = Date()
+        let now = self.now()
         if forecastKey == key,
            let fetchedAt = forecastFetchedAt,
            now.timeIntervalSince(fetchedAt) < Self.forecastTTL,

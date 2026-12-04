@@ -1,5 +1,25 @@
 # Current State
 
+## Build 57: Apple Weather attribution (2026-12-04, not uploaded)
+
+Plan `.docs/ai/plans/2026-12-04-weather-attribution-57.md` (A12 part 1 item 7, owner
+decision "Fix it in 57", notifications credited in the app only).
+- `WeatherAttributionView` (Apple's combined mark, a modified-data notice, an "Other
+  data sources" link) shows under a planting window that used the forecast
+  (`RefinedRecommendation.usedForecast`) and in the Weather watch footer.
+- `WeatherAttributionStore` loads `WeatherService.attribution` and both marks once per
+  launch and keeps them in Caches for offline use. While no mark has loaded, a visible
+  credit retries every 60 s. It makes no request in tests, nor in the sample garden unless launched with
+  `-SeedkeepFixtureForecast`. Before the first load the mark is the text "Apple Weather".
+- Seed detail shows the credit only for seeds with growing info (from a packet scan);
+  the reviewer notes send App Review to Settings → Notifications instead.
+- Two diff-review rounds (Codex, Gemini, Sonnet) are recorded in the plan. Gate passed:
+  Kit 25, CloudKit 176, iOS 1,495, Mac 1,510. Next: commit, audit, then the upload go-ahead.
+- DEBUG `-SeedkeepFixture -SeedkeepFixtureForecast` gives the sample garden a mild
+  10-day forecast, so both placements can be checked. Checked on the iPhone simulator
+  in light, dark and the largest text size; WeatherKit served the real mark, and the
+  link opened Apple's data-sources page. The audit cannot reach either placement.
+
 ## Build 57: climate-data credit and Census ZIP table (2026-12-04, not uploaded)
 
 Plan `.docs/ai/plans/2026-12-04-climate-data-57.md` (A12 content-rights fix, owner
@@ -11,9 +31,8 @@ decision "Full fix in 57").
   University with URL and access date, and show "Not the official USDA Plant Hardiness
   Zone Map."
 - `verify-release-archive.sh` now stops an upload whose climate files differ from HEAD.
-- Two plan-review rounds and the three diff reviews are recorded in the plan. Focused
-  tests pass. Next: commit, full gate, audit (Home location now pages to the end), then
-  the upload go-ahead. Testers re-save a home ZIP if Save is available.
+- Committed `07b42f6`; gate passed (1,500 tests). Testers re-save a home ZIP if Save
+  is available.
 - Known limitation, owner-accepted: Alaska multi-part ZCTAs (99503, 99695) have remote
   Census points.
 

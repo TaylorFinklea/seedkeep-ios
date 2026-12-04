@@ -88,9 +88,34 @@ enum FixtureMode {
         }
     }
 
+    /// `-SeedkeepFixtureForecast` (with `-SeedkeepFixture`): the sample garden gets a mild 10-day forecast and
+    /// loads Apple's WeatherKit attribution, so the Apple Weather credit can be checked on screen. Without it
+    /// the sample garden has no forecast, as the audit and the App Store screenshots expect.
+    static let forecastArgument = "-SeedkeepFixtureForecast"
+
+    static var usesCannedForecast: Bool {
+        usesCannedForecast(arguments: CommandLine.arguments, isRunningUnitTests: FeatureFlags.isRunningUnitTests)
+    }
+
+    static func usesCannedForecast(arguments: [String], isRunningUnitTests: Bool) -> Bool {
+        isEnabled(arguments: arguments, isRunningUnitTests: isRunningUnitTests) && arguments.contains(forecastArgument)
+    }
+
     /// The fixture forecast: empty and immediate, so no WeatherKit request is made and every window keeps
-    /// its baseline.
-    static let forecastSource: RecommendationStore.ForecastSource = { _, _ in [] }
+    /// its baseline. With `-SeedkeepFixtureForecast`, ten mild, dry days from now instead.
+    static let forecastSource: RecommendationStore.ForecastSource = { _, _ in
+        usesCannedForecast ? cannedForecast(from: Date()) : []
+    }
+
+    /// Ten mild, dry days starting at `start`: no rule fires, so a window reads "Next 10 days look ideal."
+    static func cannedForecast(from start: Date) -> [ForecastDay] {
+        (0..<10).map { offset in
+            ForecastDay(
+                date: start.addingTimeInterval(Double(offset) * 86_400),
+                lowTempF: 55, highTempF: 72, precipitationInches: 0
+            )
+        }
+    }
 
     /// The notification status a sample-garden launch reports, without asking the system.
     static let authorizationStatus: @Sendable () async -> UNAuthorizationStatus = { .authorized }

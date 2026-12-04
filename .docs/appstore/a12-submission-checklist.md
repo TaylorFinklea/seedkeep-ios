@@ -27,6 +27,14 @@ Dates: Mac decision **Dec 10**, code freeze **Dec 14**, submit **Dec 17**
          "Nothing planted to watch over" (tap Refresh forecast if needed).
    - [ ] Settings → Data sources and Home location (with a ZIP entered) both
          show "Not the official USDA Plant Hardiness Zone Map."
+   - [ ] Apple Weather credit: with a saved home ZIP and network, switch on a
+         weather warning. Settings → Notifications → Weather watch shows the
+         Apple Weather mark (not the words "Apple Weather"), the note and
+         "Other data sources", which opens Apple's page. Then open a seed whose
+         detail shows a planting window: one from a packet scan that filled in
+         growing info such as frost tolerance or days to maturity (imported,
+         hand-typed and name-only scans have none). The same credit sits under
+         its planting window. Check light and dark appearance.
    - [ ] Upgrade over build 55 keeps the data; relaunch keeps data and photos.
    - [ ] Fresh install opens the iCloud garden with no sign-in.
    - [ ] Add a seed by scan with a photo; it reaches the other device.
@@ -65,13 +73,14 @@ Dates: Mac decision **Dec 10**, code freeze **Dec 14**, submit **Dec 17**
          exists. Leave it alone; 1.0 ships with none.
 6. - [ ] **Agreements.** Business → Agreements: the Free Apps agreement is
          active and nothing waits for acceptance.
-7. - [ ] **Apple Weather attribution (found 2026-12-04, not in build 57).**
-         Seed detail can show a WeatherKit-refined planting note, but the
-         Apple Weather legal link appears only in Settings → Notifications →
-         Weather watch, which is hidden while every weather warning is off.
-         Apple's WeatherKit terms ask for attribution where weather data is
-         shown. Decide before submission: fix it in a new build, or accept the
-         risk.
+7. - [x] **Apple Weather attribution.** Fixed in build 57 (owner decision
+         2026-12-04, plan `.docs/ai/plans/2026-12-04-weather-attribution-57.md`).
+         A planting window refined by the forecast (Seed detail, Add planting
+         event) and Settings → Notifications → Weather watch show the Apple
+         Weather mark, a note that Seedkeep modifies the data, and an "Other
+         data sources" link to Apple's page. Notifications keep their text;
+         the credit is in the app. Checked on the simulator; the device check
+         is in item 1.
 
 ## Part 2: Once for the app (shared by iPhone, iPad and Mac)
 

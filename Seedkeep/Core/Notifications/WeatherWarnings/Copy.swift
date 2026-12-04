@@ -84,8 +84,14 @@ enum WarningCopy {
         "Watching the nearest warnings; \(dropped) further-out ones will schedule as nearer ones fire."
     }
 
-    // MARK: - WeatherKit attribution (App Store review requirement)
+    // MARK: - Apple Weather attribution (WeatherKit terms; App Review guideline 5.2.5)
 
-    static let weatherKitAttribution = "Weather"
-    static let weatherKitAttributionURL = "https://weatherkit.apple.com/legal-attribution.html"
+    /// Shown in place of Apple's mark until the mark has loaded once.
+    static let weatherAttributionName = "Apple Weather"
+    /// Apple asks for a notice when its data is modified into guidance.
+    static let weatherModifiedNotice = "Seedkeep modifies the forecast data to give this guidance."
+    static let weatherDataSourcesLink = "Other data sources"
+    static let weatherDataSourcesAccessibilityLabel = "Other data sources, Apple Weather"
+    /// Apple's legal page for the other data sources, used until WeatherKit returns its own URL.
+    static let weatherDataSourcesURL = "https://developer.apple.com/weatherkit/data-source-attribution/"
 }
