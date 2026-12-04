@@ -7,4 +7,4 @@
 - **Frost dates:** a zone-level estimate from NOAA 1991–2020 climate normals and horticultural references. The table is `Seedkeep/Core/Climate/ZoneFrostDates.swift`, ported from the server's `ZONE_FROST_FALLBACK`. The dates are not measured for any ZIP, and no accuracy is claimed for them.
 - **Build:** 2026-10-20, from the server's `data/zip_locations.csv`: 33,751 ZIP rows across 26 zones.
 
-Release checklist (N3, owner): verify the redistribution and attribution terms for the zone data before shipping.
+Release checklist (N3, owner): verify the redistribution and attribution terms for the zone data before shipping. Researched 2026-12-04: `.docs/appstore/climate-data-terms.md` (zones redistributable under Oregon State University's terms; coordinates of unknown origin; owner decision pending).
