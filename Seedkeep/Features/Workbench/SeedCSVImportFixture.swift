@@ -24,12 +24,14 @@ enum SeedCSVImportFixture {
 
     static let aliasLaunchArgument = "-SeedkeepCSVImportAliasFixture"
 
-    /// A gardener's own sheet: six renamed columns, two not imported (Price, Germ %).
+    /// A gardener's own sheet: six renamed columns, two not imported (Price, Germ %). Its Variety column
+    /// gives it all four of name, variety, company and year, so Brandywine updates the sample garden's
+    /// seed and the preview shows no "every row will be added" warning.
     static let aliasCSV = """
-    Seed Name,Crop,Source,Year Purchased,Qty,Location,Price,Germ %
-    Brandywine,Tomato,Baker Creek,3/15/2025,3 pkts,Seed box,3.50,85
-    Moon and Stars,Watermelon,Baker Creek,2024,1,Seed fridge,4.00,
-    Sugar Ann,Pea,Johnny's,2026,2 packets,Seed box,3.25,90
+    Seed Name,Variety,Crop,Source,Year Purchased,Qty,Location,Price,Germ %
+    Brandywine,,Tomato,Baker Creek,3/15/2025,3 pkts,Seed box,3.50,85
+    Moon and Stars,,Watermelon,Baker Creek,2024,1,Seed fridge,4.00,
+    Sugar Ann,Snap,Pea,Johnny's,2026,2 packets,Seed box,3.25,90
 
     """
 
