@@ -40,7 +40,16 @@ identifier `recommendation.axisStart`; three Settings texts match any page);
 audit PASS, gate re-run green. The new planting-panel entries were not
 exercised in the passing run. Merged `45fda91`; 1.0.0 (56) uploaded to
 TestFlight, bump `9574378`; pushed, origin = `9574378`. Mac 56 skipped:
-macOS not in the App Store Connect record. Website not yet deployed (A11).
+macOS not in the App Store Connect record.
+
+## Track A A11: website deployed (2026-12-03)
+
+`npx wrangler@4.171.0 deploy` from `web/` on `main` (`f75ece6`) at 20:52 CST;
+Worker `seedkeep-web` version `8ebb92a4-e678-4f5f-9dbd-fe136b945ee8`. Live
+checks pass: privacy date, "Can I share my garden", "bring in my seed
+spreadsheet", "synced through iCloud" (2), AASA 200 `application/json`.
+Home, privacy and support read in a browser: no account, server or
+share-starting claims beyond the stated absences and test-version history.
 
 ## Track A A11: website already current; deploy waits on Track B (2026-11-28)
 
