@@ -78,8 +78,8 @@ downloaded with owner approval 2026-11-27: `JtbzOxGL12M` (Anil Jose Xavier),
 selected table row hides its green Status and Stored-in text against the
 green highlight. Frame 06 (import preview, alias fixture) captured
 2026-12-03 from `main` `2cc980a` on both: Columns lists six renamed columns and
-"Not imported: Price, Germ %"; a warning card heads it because the sample
-sheet has no Variety column (owner to judge). All 12 iPhone/iPad files
+"Not imported: Price, Germ %". Retaken after `b4aa70d` gave the alias fixture a
+Variety column: no warning card, New 2 / Updated 1. All 12 iPhone/iPad files
 verify at size with no alpha. Open:
 Mac frames wait on the owner (Screen Recording) and on macOS in App Store
 Connect. Today shows a seedless fixture note as "Untitled seed".
