@@ -1,6 +1,6 @@
 # Current State
 
-## Build 57: Apple Weather attribution (2026-12-04, not uploaded)
+## Build 57: Apple Weather attribution (2026-12-04, uploaded)
 
 Plan `.docs/ai/plans/2026-12-04-weather-attribution-57.md` (A12 part 1 item 7, owner
 decision "Fix it in 57", notifications credited in the app only).
@@ -18,13 +18,16 @@ decision "Fix it in 57", notifications credited in the app only).
 - The audit on `a76df34` failed on findings from the climate commit `07b42f6`: the
   Data sources credit lines and Home location's new page.1. They are allowlisted with
   screenshot evidence, and no app code changed (plan, "Accessibility audit"). The rerun
-  passed all four configurations with 0 unallowlisted findings. Next: the upload go-ahead.
+  passed all four configurations with 0 unallowlisted findings.
+- Uploaded to TestFlight 2026-12-04 by `release.sh` (owner go-ahead "Upload build 57"):
+  gate passed again, archive verified as 1.0.0 (57), bump committed `3165fc8`. Not
+  pushed. Next: owner checks build 57 in TestFlight once processed.
 - DEBUG `-SeedkeepFixture -SeedkeepFixtureForecast` gives the sample garden a mild
   10-day forecast, so both placements can be checked. Checked on the iPhone simulator
   in light, dark and the largest text size; WeatherKit served the real mark, and the
   link opened Apple's data-sources page. The audit cannot reach either placement.
 
-## Build 57: climate-data credit and Census ZIP table (2026-12-04, not uploaded)
+## Build 57: climate-data credit and Census ZIP table (2026-12-04, uploaded in 57)
 
 Plan `.docs/ai/plans/2026-12-04-climate-data-57.md` (A12 content-rights fix, owner
 decision "Full fix in 57").
