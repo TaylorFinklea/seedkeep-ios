@@ -1,10 +1,10 @@
 # Current State
 
-## Track B B1–B5 committed on `import-tolerance` (2026-12-01)
+## Track B done: merged, build 56 on TestFlight (2026-12-03)
 
 Worktree `~/git/seedkeep-ios-wt/import-tolerance`, branch `import-tolerance`
 cut from `main` (the plan named the redesign branch, now merged); Beads epic
-`seedkeep-ios-d7d`. B0 done. B1 `9db4da4`: headers resolve by Seedkeep's
+`seedkeep-ios-d7d`. B0 done. B1 `be1077d`: headers resolve by Seedkeep's
 spelling, a respelling or the alias table; variety then type stands in for
 name; `ParsedFile.columns` reports mapped and ignored cells. Five import
 suites 115/115, Mac builds. Four review rounds added guards so no file
@@ -20,17 +20,27 @@ ASCII unit words, a year's other digit runs at most two digits). Six import
 suites 122/122, Mac builds. B2b: status words; stricter than the plan
 (letters, spaces, hyphens and underscores only, so "Out of stock?" is an
 error; bare "used" dropped). "yes", "y" and "out" stay as the table has
-them. 124/124. B3 `6909174`: the preview's Columns section lists renamed
+them. 124/124. B3 `ad05645`: the preview's Columns section lists renamed
 and not-imported columns (DEBUG `-SeedkeepCSVImportAliasFixture`); R4 walk
 PASS with no section for the canonical fixture; alias preview checked at
-default and the largest accessibility size. 126/126. B4 `46ced10`: an empty
+default and the largest accessibility size. 126/126. B4 `7eeebcf`: an empty
 library offers "Import a spreadsheet…" (iPhone only when every status is
 empty; iPad/Mac table beside "Add seed", 44 pt). Checked on the iPhone and
 iPad simulators, iPad at the largest text size in both orientations;
 a11y audit PASS on rerun (first run: XCTest audit timeout on Today, untouched).
-The audit can't reach an empty library. B5 `d02ebc5`: build-56 changelog
+The audit can't reach an empty library. B5 `284a396`: build-56 changelog
 entry and the support question "How do I bring in my seed spreadsheet?";
-web check 0 errors, build OK, ChangelogDataTests 3/3. Next: B6.
+web check 0 errors, build OK, ChangelogDataTests 3/3. B6: rebased onto
+`main` (hashes above are post-rebase); gate Kit 25, CloudKit 176, iOS 1,481,
+Mac 1,496. The light-default audit then failed twice with 7 findings on
+Seed Detail's planting panel and Settings page 4, screens Track B does not
+touch: XCTest named findings it had reported unlabeled, and Settings scroll
+offsets moved. Triaged as non-blockers `2ad0a30` (axis start label gets
+identifier `recommendation.axisStart`; three Settings texts match any page);
+audit PASS, gate re-run green. The new planting-panel entries were not
+exercised in the passing run. Merged `45fda91`; 1.0.0 (56) uploaded to
+TestFlight, bump `9574378`; pushed, origin = `9574378`. Mac 56 skipped:
+macOS not in the App Store Connect record. Website not yet deployed (A11).
 
 ## Track A A11: website already current; deploy waits on Track B (2026-11-28)
 
