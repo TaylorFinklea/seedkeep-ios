@@ -40,6 +40,24 @@ decision "Fix it in 57", notifications credited in the app only).
 - Uploaded to TestFlight 2026-12-04 by `release.sh` (owner go-ahead "Upload build 57"):
   gate passed again, archive verified as 1.0.0 (57), bump committed `3165fc8`. Pushed
   2026-12-04. Next: owner checks build 57 in TestFlight once processed.
+- Device checks 2026-12-04, driven through WebDriverAgent (owner present at the start):
+  - iPhone (Hoth): 56 updated to 57 from TestFlight; What's New shows 1.0.0 (57). No
+    further checks (phone handed back).
+  - iPad (Sel): its developer build 54 was replaced by TestFlight 57 (TestFlight warned
+    the data might be lost); both test seeds survived. Pass: Data sources and Home location
+    show "Not the official USDA…" with the PRISM/OSU credit; home ZIP 96848 saved (Zone
+    12b), after which Save turned grey; notifications allowed; Frost warnings on; Weather
+    watch shows the Apple Weather mark as an image, the note and "Other data sources".
+  - **Fail: the live forecast never loaded.** Weather watch shows "Couldn't reach the
+    forecast" (`.weatherKitFailed`, not `.weatherKitUnauthorized`) on three refreshes,
+    though the attribution loads. No live forecast is recorded anywhere before this, on a
+    device or the simulator (the simulator check used the canned fixture). Cause not yet
+    found: the app doesn't log the error, and the device log needs root or Console in the
+    foreground. First thing to check: WeatherKit enabled under App Services for
+    `app.seedkeep.ios` in the developer portal. This also blocks the planting-window
+    credit check, which needs a forecast.
+  - Not done: link tap, light appearance, the seed planting-window credit, smoke pass,
+    relaunch, sync between devices.
 - DEBUG `-SeedkeepFixture -SeedkeepFixtureForecast` gives the sample garden a mild
   10-day forecast, so both placements can be checked. Checked on the iPhone simulator
   in light, dark and the largest text size; WeatherKit served the real mark, and the
