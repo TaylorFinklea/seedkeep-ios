@@ -56,6 +56,21 @@ decision "Fix it in 57", notifications credited in the app only).
     foreground. First thing to check: WeatherKit enabled under App Services for
     `app.seedkeep.ios` in the developer portal. This also blocks the planting-window
     credit check, which needs a forecast.
+  - **Cause found and fixed 2026-12-04.** A temporary, uncommitted Debug probe on the
+    "Seedkeep iPhone" simulator showed Apple's token endpoint
+    (`weatherkit.apple.com/v3/token`) answering 401 for `app.seedkeep.ios`; the request was
+    signed correctly and the entitlement is in build 57. The owner then enabled WeatherKit
+    under App Services, and the same probe got a 200 token and a forecast. No new build is
+    needed for this. Not yet re-checked on a device.
+  - **New bug, open:** `WeatherKitProvider.fetch` bundles `.daily` and
+    `.daily(startDate:endDate:)` in one `weather(for:including:_:)` call. WeatherKit then
+    returns the 10-day forecast in both slots (probe: history alone gives Nov 26–Dec 3;
+    bundled "history" gives Dec 4–13). `validateObserved` keeps at most today, which isn't
+    in the water window that starts yesterday, so `WaterEvaluator` always skips with
+    `insufficientHistory`: **watering reminders can never fire.** Frost and heat use only
+    the forecast and are unaffected. Fixing it needs app code and a new build.
+  - Also noted: a 401 shows users "Couldn't reach the forecast", and the provider's
+    `errorMessage` is never logged.
   - Not done: link tap, light appearance, the seed planting-window credit, smoke pass,
     relaunch, sync between devices.
 - DEBUG `-SeedkeepFixture -SeedkeepFixtureForecast` gives the sample garden a mild
