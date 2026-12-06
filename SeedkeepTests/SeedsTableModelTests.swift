@@ -278,34 +278,6 @@ struct SeedsTableModelTests {
         #expect(SeedsTableModel.stateLabel("mystery") == "Mystery")
     }
 
-
-}
-
-/// Reveal, the edit selection and the keyboard Delete gate.
-@MainActor
-@Suite("Seeds table — reveal, edit selection and the Delete gate")
-struct SeedsTableReviewTests {
-    private static func row(_ id: String) -> SeedTableRow {
-        SeedTableRow(
-            id: id, name: id, variety: "", type: "", company: "", year: nil, packets: 1,
-            state: "active", locationID: nil, locationName: "", tagIDs: [], tagNames: [],
-            notes: "", verdict: nil, verdictLabel: "", catalogID: nil, updatedAt: 1
-        )
-    }
-
-    @Test("a reveal waits while no rows are loaded, and is dropped once rows are loaded without the seed")
-    func revealOutcomes() {
-        #expect(SeedsTableModel.revealOutcome(for: "a", in: []) == .pending)
-        #expect(SeedsTableModel.revealOutcome(for: "a", in: [Self.row("b")]) == .missing)
-        #expect(SeedsTableModel.revealOutcome(for: "a", in: [Self.row("a"), Self.row("b")]) == .found(Self.row("a")))
-    }
-
-    @Test("an edited or revealed seed joins the selection without dropping the others")
-    func selectionAfterEdit() {
-        #expect(SeedsTableModel.selectionAfterEdit(["x"], seedID: "a") == ["x", "a"])
-        #expect(SeedsTableModel.selectionAfterEdit(["a"], seedID: "a") == ["a"])
-    }
-
     // MARK: - Derived-rows memo
 
     @Test("the derived rows are reused until the rows, the filter or the sort change")
@@ -338,6 +310,32 @@ struct SeedsTableReviewTests {
         let afterEdit = cache.derived(edited, filter: SeedsFilter(), sortOrder: byName)
         #expect(afterEdit.visible.map(\.name) == ["Arugula", "Zinnia"])
         #expect(cache.computeCount == 4)
+    }
+}
+
+/// Reveal, the edit selection and the keyboard Delete gate.
+@MainActor
+@Suite("Seeds table — reveal, edit selection and the Delete gate")
+struct SeedsTableReviewTests {
+    private static func row(_ id: String) -> SeedTableRow {
+        SeedTableRow(
+            id: id, name: id, variety: "", type: "", company: "", year: nil, packets: 1,
+            state: "active", locationID: nil, locationName: "", tagIDs: [], tagNames: [],
+            notes: "", verdict: nil, verdictLabel: "", catalogID: nil, updatedAt: 1
+        )
+    }
+
+    @Test("a reveal waits while no rows are loaded, and is dropped once rows are loaded without the seed")
+    func revealOutcomes() {
+        #expect(SeedsTableModel.revealOutcome(for: "a", in: []) == .pending)
+        #expect(SeedsTableModel.revealOutcome(for: "a", in: [Self.row("b")]) == .missing)
+        #expect(SeedsTableModel.revealOutcome(for: "a", in: [Self.row("a"), Self.row("b")]) == .found(Self.row("a")))
+    }
+
+    @Test("an edited or revealed seed joins the selection without dropping the others")
+    func selectionAfterEdit() {
+        #expect(SeedsTableModel.selectionAfterEdit(["x"], seedID: "a") == ["x", "a"])
+        #expect(SeedsTableModel.selectionAfterEdit(["a"], seedID: "a") == ["a"])
     }
 
     @Test("keyboard Delete needs a selection, and must not fire while text is being edited")
