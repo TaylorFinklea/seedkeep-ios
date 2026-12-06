@@ -1,5 +1,23 @@
 # Current State
 
+## Fix: watering reminders never fired (2026-12-06, PR open, not in a build yet)
+
+- Cause: `WeatherKitProvider.fetch` bundled the 10-day forecast and the 8-day history
+  into one `weather(for:including: .daily, .daily(startDate:endDate:))` request.
+  WeatherKit answers that combination with forecast days in both halves, so the
+  "history" was all future-dated, validation dropped every day, and `WaterEvaluator`
+  never passed its 3-day history gate (`.insufficientHistory(have: 0, ...)`).
+- Fix: the two queries are now separate requests, run concurrently with `async let`.
+  This costs two WeatherKit credits per refresh (the 6-refresh daily cap bounds it at
+  12). Don't re-bundle them.
+- History validation moved into pure `ObservedHistory.validate` (on `RawObservedDay`
+  values) and `ObservedHistory.pastObservations`, which the service now uses. The latter
+  keeps the first observation per home-TZ day instead of trapping in
+  `Dictionary(uniqueKeysWithValues:)`.
+- New `WaterReminderHistoryTests` drive raw history through to the water decision,
+  including the forecast-polluted case.
+- Next: device-check that a hot, dry stretch schedules a reminder once this ships.
+
 ## Build 57: Apple Weather attribution (2026-12-04, uploaded)
 
 Plan `.docs/ai/plans/2026-12-04-weather-attribution-57.md` (A12 part 1 item 7, owner
