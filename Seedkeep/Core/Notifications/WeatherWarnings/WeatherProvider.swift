@@ -63,10 +63,18 @@ struct ForecastSnapshot: Sendable {
 
 // MARK: - WeatherKitProvider
 
-/// Real `WeatherProvider` backed by `WeatherService.shared`. One bundled
-/// `weather(for:including:)` request fetches both the forecast (10 days
-/// ahead) and the historical observed (8 days back) so we burn exactly
-/// one WeatherKit quota credit per refresh.
+/// Real `WeatherProvider` backed by `WeatherService.shared`. The forecast
+/// (10 days ahead) and the historical observed (8 days back) are fetched
+/// as TWO separate `weather(for:including:)` requests, run concurrently.
+///
+/// They used to share one bundled request (`including: .daily,
+/// .daily(startDate:endDate:)`) to save a quota credit, but WeatherKit
+/// answers that combination with forecast days in BOTH halves. The
+/// "history" was then all future-dated, `validateObserved` dropped every
+/// day, the water evaluator never met its 3-day history gate, and
+/// watering reminders never fired. Asked for history alone, WeatherKit
+/// returns the real past days. Cost: two credits per refresh (the
+/// service's 6-refresh daily cap bounds this at 12 calls/day).
 ///
 /// Every `DayWeather` is validated at this boundary — NaN, negative
 /// precip, dates outside `[now-1d, now+14d]`, and temperatures outside
@@ -111,12 +119,21 @@ actor WeatherKitProvider: WeatherProvider {
         let historicalEnd = now
 
         do {
-            // One bundled request for forecast + historical.
-            let (dailyForecast, dailyHistorical) = try await weatherService.weather(
+            // Two separate requests, run concurrently. Do NOT re-bundle
+            // them into one `weather(for:including:_:_:)` call: WeatherKit
+            // returns forecast data for the historical query when the two
+            // are combined (see the type doc above).
+            let service = weatherService
+            async let forecastRequest = service.weather(
                 for: location,
-                including: .daily,
-                            .daily(startDate: historicalStart, endDate: historicalEnd)
+                including: .daily
             )
+            async let historicalRequest = service.weather(
+                for: location,
+                including: .daily(startDate: historicalStart, endDate: historicalEnd)
+            )
+            let dailyForecast = try await forecastRequest
+            let dailyHistorical = try await historicalRequest
 
             // Spec §4: "homeTimeZone from forecast.metadata.timeZone
             // (when available; else default to TimeZone.current)".
@@ -255,41 +272,24 @@ actor WeatherKitProvider: WeatherProvider {
         }
     }
 
-    /// Historical-observed boundary validation. Mirrors forecast rules
-    /// but only emits the fields `WaterEvaluator.past` needs.
+    /// Historical-observed boundary validation. Converts WeatherKit's
+    /// `DayWeather` into plain `RawObservedDay` values and defers to the
+    /// pure `ObservedHistory.validate` so the rules are unit-testable
+    /// (WeatherKit types can't be constructed in tests).
     private static func validateObserved(
         _ days: [DayWeather],
         now: Date
     ) -> [ObservedDay] {
-        let lowerBound = now.addingTimeInterval(-30 * 86_400)
-        let upperBound = now
-        return days.compactMap { (day: DayWeather) -> ObservedDay? in
-            guard day.date >= lowerBound, day.date <= upperBound else { return nil }
-
-            let highF = day.highTemperature.converted(to: .fahrenheit).value
-            let precipMM = day.precipitationAmount.converted(to: .millimeters).value
-            let snowMM = day.snowfallAmount.converted(to: .millimeters).value
-            // See `validateForecast` for why this is hardcoded; daily
-            // humidity is not surfaced on `DayWeather`.
-            let humidity = 0.0
-            let windMPH = day.wind.speed
-                .converted(to: .milesPerHour).value
-
-            guard highF.isFinite, precipMM.isFinite, snowMM.isFinite,
-                  windMPH.isFinite
-            else { return nil }
-            guard precipMM >= 0, snowMM >= 0 else { return nil }
-            guard highF >= -50, highF <= 130 else { return nil }
-
-            let rainMM = max(0, precipMM - (snowMM * 0.1))
-            return ObservedDay(
+        let raw = days.map { day in
+            RawObservedDay(
                 date: day.date,
-                rainMM: rainMM,
-                highF: highF,
-                humidity: humidity,
-                windMPH: windMPH
+                highF: day.highTemperature.converted(to: .fahrenheit).value,
+                precipMM: day.precipitationAmount.converted(to: .millimeters).value,
+                snowMM: day.snowfallAmount.converted(to: .millimeters).value,
+                windMPH: day.wind.speed.converted(to: .milesPerHour).value
             )
         }
+        return ObservedHistory.validate(raw, now: now)
     }
 
     // MARK: - Error classification
@@ -444,6 +444,74 @@ actor WeatherKitProvider: WeatherProvider {
         d.dateDecodingStrategy = .iso8601
         return d
     }()
+}
+
+// MARK: - Observed history (pure, testable)
+
+/// One historical day as WeatherKit reported it, in plain units, before
+/// boundary validation. Mirrors the `DayWeather` fields the water
+/// evaluator needs.
+struct RawObservedDay: Sendable, Equatable {
+    let date: Date
+    let highF: Double
+    let precipMM: Double
+    let snowMM: Double
+    let windMPH: Double
+}
+
+/// Pure helpers between the provider's historical response and
+/// `WaterEvaluator`. Kept free of WeatherKit so tests can drive the whole
+/// "history → watering decision" path with plain values.
+enum ObservedHistory {
+
+    /// Drop NaN / negative-precip / unit-bug / out-of-window days.
+    /// Anything dated after `now` is forecast data, not an observation,
+    /// and is dropped: that is exactly what a forecast-polluted history
+    /// response looks like.
+    static func validate(_ days: [RawObservedDay], now: Date) -> [ObservedDay] {
+        let lowerBound = now.addingTimeInterval(-30 * 86_400)
+        let upperBound = now
+        return days.compactMap { day -> ObservedDay? in
+            guard day.date >= lowerBound, day.date <= upperBound else { return nil }
+            // Daily humidity is not surfaced on `DayWeather`; see
+            // `WeatherKitProvider.validateForecast`.
+            let humidity = 0.0
+            guard day.highF.isFinite, day.precipMM.isFinite, day.snowMM.isFinite,
+                  day.windMPH.isFinite
+            else { return nil }
+            guard day.precipMM >= 0, day.snowMM >= 0 else { return nil }
+            guard day.highF >= -50, day.highF <= 130 else { return nil }
+
+            // Strip melted-snow contribution: 1mm snow ≈ 0.1mm water.
+            let rainMM = max(0, day.precipMM - (day.snowMM * 0.1))
+            return ObservedDay(
+                date: day.date,
+                rainMM: rainMM,
+                highF: day.highF,
+                humidity: humidity,
+                windMPH: day.windMPH
+            )
+        }
+    }
+
+    /// Key validated observations by home-TZ YMD for `WaterEvaluator`.
+    /// If two observations land on the same YMD (a TZ shift between
+    /// fetch and evaluation can do this) the first one wins rather than
+    /// trapping, which `Dictionary(uniqueKeysWithValues:)` would do.
+    static func pastObservations(
+        from observed: [ObservedDay],
+        homeTimeZone: TimeZone
+    ) -> PastObservations {
+        let byYMD = Dictionary(
+            observed.map { (Identifier.isoDay($0.date, in: homeTimeZone), $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let firstObservation = observed
+            .map(\.date)
+            .min()
+            .map { Identifier.isoDay($0, in: homeTimeZone) }
+        return PastObservations(byYMD: byYMD, firstObservationYMD: firstObservation)
+    }
 }
 
 // MARK: - Codable conformance for evaluator inputs
