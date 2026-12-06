@@ -153,6 +153,25 @@ struct SeedsTableRowTests {
         #expect(second.locationID == "loc_old")
     }
 
+    @Test("seeds that share a tag list each get their own ids, and unreadable tag JSON is no tags")
+    func sharedAndUnreadableTagLists() {
+        let a = Self.seed(id: "a", tagIDs: ["tag_a", "tag_b"])
+        let b = Self.seed(id: "b", tagIDs: ["tag_a", "tag_b"])
+        let c = Self.seed(id: "c", tagIDs: ["tag_b"])
+        let broken = Self.seed(id: "broken")
+        broken.tagIDsJSON = "not json"
+        let tags = [Self.tag("tag_a", "Heirloom"), Self.tag("tag_b", "Winter")]
+
+        let rows = SeedTableRow.rows(seeds: [a, b, c, broken], locations: [], tags: tags, recommendations: [:])
+        let byID = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
+
+        #expect(byID["a"]?.tagIDs == ["tag_a", "tag_b"])
+        #expect(byID["b"]?.tagIDs == ["tag_a", "tag_b"])
+        #expect(byID["b"]?.tagNames == ["Heirloom", "Winter"])
+        #expect(byID["c"]?.tagIDs == ["tag_b"])
+        #expect(byID["broken"]?.tagIDs == [], "matches LocalSeed.tagIDs for unreadable JSON")
+    }
+
     @Test("skips deleted seeds")
     func skipsDeleted() {
         let seeds = [

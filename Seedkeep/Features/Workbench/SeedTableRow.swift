@@ -51,6 +51,11 @@ extension SeedTableRow {
             tagNames[tag.id] = tag.name
         }
 
+        // `LocalSeed.tagIDs` decodes JSON with a new decoder on every read. Seeds mostly share a
+        // few tag lists, so decode each distinct list once, with one decoder.
+        let decoder = JSONDecoder()
+        var decodedTagIDs: [String: [String]] = [:]
+
         var rows: [SeedTableRow] = []
         rows.reserveCapacity(seeds.count)
         for seed in seeds where seed.deletedAt == nil {
@@ -61,7 +66,14 @@ extension SeedTableRow {
             } else {
                 verdictText = ""
             }
-            let tagIDs = seed.tagIDs
+            let tagIDsJSON = seed.tagIDsJSON
+            let tagIDs: [String]
+            if let cached = decodedTagIDs[tagIDsJSON] {
+                tagIDs = cached
+            } else {
+                tagIDs = Self.decodeTagIDs(tagIDsJSON, using: decoder)
+                decodedTagIDs[tagIDsJSON] = tagIDs
+            }
             rows.append(SeedTableRow(
                 id: seed.id,
                 name: seed.displayName,
@@ -83,6 +95,12 @@ extension SeedTableRow {
             ))
         }
         return rows
+    }
+
+    /// The same decoding as `LocalSeed.tagIDs`: unreadable JSON is no tags.
+    static func decodeTagIDs(_ json: String, using decoder: JSONDecoder) -> [String] {
+        guard let data = json.data(using: .utf8) else { return [] }
+        return (try? decoder.decode([String].self, from: data)) ?? []
     }
 
     /// The verdict wording the app already uses (`RecommendationPanel`'s `VerdictInfo`), so the
