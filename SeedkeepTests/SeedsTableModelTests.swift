@@ -306,6 +306,40 @@ struct SeedsTableReviewTests {
         #expect(SeedsTableModel.selectionAfterEdit(["a"], seedID: "a") == ["a"])
     }
 
+    // MARK: - Derived-rows memo
+
+    @Test("the derived rows are reused until the rows, the filter or the sort change")
+    func derivedCacheReuse() {
+        let cache = SeedsTableDerivedCache()
+        let rows = [
+            Self.row("b", name: "Basil", type: "Herb"),
+            Self.row("a", name: "Arugula", type: "Green", state: "wishlist"),
+        ]
+        let byName = [KeyPathComparator(\SeedTableRow.name, order: .forward)]
+
+        let first = cache.derived(rows, filter: SeedsFilter(), sortOrder: byName)
+        #expect(Self.ids(first.visible) == ["a", "b"])
+        #expect(first.counts[.all] == 2)
+        #expect(first.typeOptions == ["Green", "Herb"])
+
+        _ = cache.derived(rows, filter: SeedsFilter(), sortOrder: byName)
+        _ = cache.derived(Array(rows), filter: SeedsFilter(), sortOrder: byName)
+        #expect(cache.computeCount == 1, "same rows, filter and sort reuse the last result")
+
+        let reversed = cache.derived(rows, filter: SeedsFilter(), sortOrder: [KeyPathComparator(\SeedTableRow.name, order: .reverse)])
+        #expect(Self.ids(reversed.visible) == ["b", "a"])
+
+        let wishlist = cache.derived(rows, filter: SeedsFilter(stateTab: .wishlist), sortOrder: byName)
+        #expect(Self.ids(wishlist.visible) == ["a"])
+        #expect(wishlist.counts[.all] == 2, "counts ignore the tab itself")
+
+        var edited = rows
+        edited[0].name = "Zinnia"
+        let afterEdit = cache.derived(edited, filter: SeedsFilter(), sortOrder: byName)
+        #expect(afterEdit.visible.map(\.name) == ["Arugula", "Zinnia"])
+        #expect(cache.computeCount == 4)
+    }
+
     @Test("keyboard Delete needs a selection, and must not fire while text is being edited")
     func deleteGate() {
         #expect(!SeedsTableModel.canRequestDelete(selectionCount: 0, isEditingText: false))
