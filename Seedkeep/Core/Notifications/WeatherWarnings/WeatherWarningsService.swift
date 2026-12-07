@@ -652,18 +652,9 @@ actor WeatherWarningsService {
 
         let waterDecision: WaterEvaluator.Decision?
         if prereqs.toggles.water && !waterSuppressed {
-            let pastByYMD: [String: ObservedDay] = Dictionary(
-                uniqueKeysWithValues: observed.map { day in
-                    (Identifier.isoDay(day.date, in: homeTimeZone), day)
-                }
-            )
-            let firstObservation = observed
-                .map { $0.date }
-                .min()
-                .map { Identifier.isoDay($0, in: homeTimeZone) }
-            let past = PastObservations(
-                byYMD: pastByYMD,
-                firstObservationYMD: firstObservation
+            let past = ObservedHistory.pastObservations(
+                from: observed,
+                homeTimeZone: homeTimeZone
             )
             waterDecision = WaterEvaluator.evaluate(
                 forecast: forecast,
