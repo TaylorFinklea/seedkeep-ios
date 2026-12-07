@@ -8,8 +8,8 @@
 # usage: scripts/mac-gate.sh [--post-status] [--quick] [REF]
 #   REF            branch, tag or SHA to test (default: HEAD). Fetched from
 #                  origin first when it is not a local revision.
-#   --quick        only the macOS app tests (~75 s) instead of the full gate
-#                  (SeedkeepKit + SeedkeepCloudKit + iOS simulator + macOS).
+#   --quick        only the macOS app tests (~7 min cold) instead of the full gate
+#                  (~12 min: SeedkeepKit, SeedkeepCloudKit, iOS simulator, macOS).
 #   --post-status  post pending/success/failure for REF's commit with `gh`.
 
 set -euo pipefail
