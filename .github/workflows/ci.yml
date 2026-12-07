@@ -1,19 +1,43 @@
 name: Seedkeep CI
 
+# Hosted CI runs on Linux only. macOS runners bill 10x the Linux rate against
+# the owner's shared Actions allowance, so everything that needs Xcode (the
+# app build, iOS simulator and macOS app tests, SeedkeepCloudKit's CloudKit
+# tests) runs on the owner's Mac with scripts/mac-gate.sh, which posts a
+# `mac/test-gate` commit status back to the PR. Do not add macOS jobs here.
+
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**.md"
+      - ".docs/**"
+      - "Brand/**"
+      - "web/**"
+      - "LICENSE"
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "**.md"
+      - ".docs/**"
+      - "Brand/**"
+      - "web/**"
+      - "LICENSE"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push to a PR cancels that PR's run still in progress; main runs finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   cloudkit-schema:
     name: CloudKit Schema Parity
-    if: ${{ github.actor != 'dependabot[bot]' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
-    runs-on: macos-26
+    if: ${{ github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     steps:
@@ -43,45 +67,53 @@ jobs:
             .docs/ai/cloudkit/seedkeep-schema.ckdb
           sparse-checkout-cone-mode: false
 
-      - name: Select Xcode
-        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
-        with:
-          xcode-version: latest-stable
-
       - name: Record paired revisions
         env:
           SEEDKEEP_SCHEMA_REF: ${{ vars.SEEDKEEP_SCHEMA_REF }}
         run: |
+          swift --version
           printf 'seedkeep-ios: `%s`\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
           printf 'seedkeep: `%s`\n' "$SEEDKEEP_SCHEMA_REF" >> "$GITHUB_STEP_SUMMARY"
 
+      # The schema generator (RecordTypes/RecordSchema) is Foundation-only; the
+      # CloudKit-bound sources are behind `#if canImport(CloudKit)`, so the
+      # generator builds with the runner image's Linux Swift toolchain.
       - name: Check CloudKit schema parity
         run: bash seedkeep/scripts/cloudkit-schema check --ios-root "$GITHUB_WORKSPACE/seedkeep-ios"
 
-  test:
-    name: Build & Test
-    runs-on: xcode-27
+  swift-packages:
+    name: SeedkeepKit Tests (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-
-      # The app requires macOS 27; xcode-27 provides a matching host and
-      # Xcode 27 image with the iOS 27 simulator runtime used by the test gate.
-      - name: Select Xcode
-        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
-          xcode-version: latest-stable
+          persist-credentials: false
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Swift version
+        run: swift --version
 
-      - name: Build unsigned macOS destination
+      - name: SeedkeepKit package tests
+        run: bash scripts/require-nonzero-tests.sh "SeedkeepKit package tests" swift test --package-path SeedkeepKit
+
+  scripts:
+    name: Script & Workflow Checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Workflow actions are pinned to commit SHAs
+        run: bash scripts/check-ci-action-pins.sh .github/workflows/*.yml
+
+      - name: Portable script tests
         run: |
-          xcodegen generate
-          xcodebuild -project Seedkeep.xcodeproj -scheme Seedkeep \
-            -destination 'generic/platform=macOS' \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-
-      - name: Run release-quality test gate
-        run: ./scripts/test-gate.sh
+          bash scripts/tests/ci-action-pins-test.sh
+          bash scripts/tests/require-immutable-git-sha-test.sh
+          bash scripts/tests/require-nonzero-tests-test.sh
