@@ -58,7 +58,7 @@ project.yml               # XcodeGen spec
 
 ## Plans and release
 
-See [`.docs/ai/roadmap.md`](./.docs/ai/roadmap.md) for the active item list and [`.docs/launch.md`](./.docs/launch.md) for the v1 launch checklist (App Store metadata, privacy nutrition labels, signing/archive runbook).
+See [`.docs/ai/STATUS.md`](./.docs/ai/STATUS.md) for current status and [`.docs/launch.md`](./.docs/launch.md) for the v1 launch checklist (App Store metadata, privacy nutrition labels, signing/archive runbook).
 
 ## License
 

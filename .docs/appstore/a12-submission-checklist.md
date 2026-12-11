@@ -133,7 +133,7 @@ Text from `.docs/launch.md`, approved 2026-11-22:
 
 - [ ] Your go-ahead, then "Add for Review" and "Submit to App Review" for each
       platform being shipped. Record the date in the umbrella
-      `current-state.md`.
+      `STATUS.md`.
 - [ ] On a rejection: fix only what it names, run the gate again, and cut a
       new build with its own changelog entry, the same day.
 - [ ] After approval, press Release on each platform by Dec 30, then check the

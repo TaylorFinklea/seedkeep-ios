@@ -98,7 +98,7 @@ All gates use **Production CloudKit environment** with **disposable test account
 
 ### Post-Verification
 
-- [ ] Update `.docs/ai/current-state.md` with build 52 gate results
+- [ ] Update `.docs/ai/STATUS.md` with build 52 gate results
 - [ ] Update umbrella `seedkeep/.docs/ai/phases/2026-07-23-cloudkit-account-deletion-plan.md` Task 6 checklist
 - [ ] Close `seedkeep-27d.12` bead only after all three gates pass
 
