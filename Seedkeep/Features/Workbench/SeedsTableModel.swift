@@ -66,30 +66,35 @@ enum SeedsSortField: CaseIterable {
         }
     }
 
-    /// The sort value for a row, or nil when the field is blank (blank always sorts last).
-    func value(_ row: SeedTableRow) -> SeedSortValue? {
-        switch self {
-        case .name: return SeedSortValue.nonBlank(row.name)
-        case .variety: return SeedSortValue.nonBlank(row.variety)
-        case .type: return SeedSortValue.nonBlank(row.type)
-        case .company: return SeedSortValue.nonBlank(row.company)
-        case .year: return row.year.map { SeedSortValue.number($0) }
-        case .packets: return SeedSortValue.number(row.packets)
-        case .state: return SeedSortValue.nonBlank(row.state)
-        case .location: return SeedSortValue.nonBlank(row.locationName)
-        case .tags: return SeedSortValue.nonBlank(row.tagsText)
-        case .window: return SeedSortValue.nonBlank(row.verdictLabel)
-        }
+    /// Whether the column sorts as text (natural, case-insensitive order) or as a number.
+    var isNumeric: Bool {
+        self == .year || self == .packets
     }
-}
 
-enum SeedSortValue: Equatable, Sendable {
-    case text(String)
-    case number(Int)
+    /// The text sort value for a row, or nil when the field is blank (blank always sorts last).
+    func text(_ row: SeedTableRow) -> String? {
+        let value: String
+        switch self {
+        case .name: value = row.name
+        case .variety: value = row.variety
+        case .type: value = row.type
+        case .company: value = row.company
+        case .state: value = row.state
+        case .location: value = row.locationName
+        case .tags: value = row.tagsText
+        case .window: value = row.verdictLabel
+        case .year, .packets: return nil
+        }
+        return value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : value
+    }
 
-    /// Text that is empty or only whitespace counts as blank.
-    static func nonBlank(_ value: String) -> SeedSortValue? {
-        value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : .text(value)
+    /// The numeric sort value for a row, or nil when the field is blank (blank always sorts last).
+    func number(_ row: SeedTableRow) -> Int? {
+        switch self {
+        case .year: return row.year
+        case .packets: return row.packets
+        default: return nil
+        }
     }
 }
 
@@ -162,48 +167,55 @@ enum SeedsTableModel {
             return (field: field, order: comparator.order)
         }
 
-        // Compute keys once and sort lightweight indices rather than moving whole row snapshots.
-        struct Keyed {
-            let rowIndex: Int
-            let values: [SeedSortValue?]
-        }
-        let keyed = rows.enumerated().map { index, row in
-            Keyed(rowIndex: index, values: keys.map { $0.field.value(row) })
-        }
-
-        let ordered = keyed.sorted { lhs, rhs in
-            for (index, key) in keys.enumerated() {
-                switch (lhs.values[index], rhs.values[index]) {
-                case (nil, nil):
-                    continue
-                case (nil, _?):
-                    return false
-                case (_?, nil):
-                    return true
-                case let (left?, right?):
-                    let ordering = compare(left, right)
-                    if ordering == 0 { continue }
-                    return key.order == .forward ? ordering < 0 : ordering > 0
-                }
+        // Snapshot every key once, into one typed array per column, and sort row indices. The
+        // comparator then only indexes arrays: no enum boxing, no per-row key arrays, and no
+        // re-bridging. Text keys are stored as `NSString` so each `localizedStandardCompare` runs
+        // on a Foundation string instead of bridging a Swift string on every comparison.
+        let columns: [SortColumn] = keys.map { key in
+            if key.field.isNumeric {
+                return SortColumn(forward: key.order == .forward, texts: [], numbers: rows.map(key.field.number))
             }
-            return rows[lhs.rowIndex].id < rows[rhs.rowIndex].id
+            let texts = rows.map { row in key.field.text(row).map { NSString(string: $0) } }
+            return SortColumn(forward: key.order == .forward, texts: texts, numbers: [])
         }
-        return ordered.map { rows[$0.rowIndex] }
+        let ids = rows.map(\.id)
+
+        var order = Array(rows.indices)
+        order.sort { lhs, rhs in
+            for column in columns {
+                let ordering: ComparisonResult
+                if column.texts.isEmpty {
+                    switch (column.numbers[lhs], column.numbers[rhs]) {
+                    case (nil, nil): continue
+                    case (nil, _?): return false
+                    case (_?, nil): return true
+                    case let (left?, right?):
+                        if left == right { continue }
+                        ordering = left < right ? .orderedAscending : .orderedDescending
+                    }
+                } else {
+                    switch (column.texts[lhs], column.texts[rhs]) {
+                    case (nil, nil): continue
+                    case (nil, _?): return false
+                    case (_?, nil): return true
+                    case let (left?, right?):
+                        ordering = left.localizedStandardCompare(right as String)
+                        if ordering == .orderedSame { continue }
+                    }
+                }
+                return column.forward ? ordering == .orderedAscending : ordering == .orderedDescending
+            }
+            return ids[lhs] < ids[rhs]
+        }
+        return order.map { rows[$0] }
     }
 
-    private static func compare(_ left: SeedSortValue, _ right: SeedSortValue) -> Int {
-        switch (left, right) {
-        case let (.number(a), .number(b)):
-            return a < b ? -1 : (a > b ? 1 : 0)
-        case let (.text(a), .text(b)):
-            switch a.localizedStandardCompare(b) {
-            case .orderedAscending: return -1
-            case .orderedDescending: return 1
-            case .orderedSame: return 0
-            }
-        default:
-            return 0
-        }
+    /// One sort key's values, snapshotted per row. Exactly one of `texts` and `numbers` is filled
+    /// (both are empty when there are no rows, which never reaches the comparator).
+    private struct SortColumn {
+        let forward: Bool
+        let texts: [NSString?]
+        let numbers: [Int?]
     }
 
     /// Counts for each lifecycle tab. The counts ignore the tab itself but honour the search and
@@ -296,5 +308,55 @@ extension SeedsTableModel {
     /// The bulk bar's Delete button is not gated by this, since clicking it moves focus.
     static func canRequestDelete(selectionCount: Int, isEditingText: Bool) -> Bool {
         selectionCount > 0 && !isEditingText
+    }
+}
+
+/// What the Seeds table derives from its rows: the filtered and sorted rows, the tab counts and the
+/// type menu.
+struct SeedsTableDerived {
+    let visible: [SeedTableRow]
+    let counts: [SeedStateFilter: Int]
+    let typeOptions: [String]
+}
+
+/// Keeps the last derived rows so a body pass that changes neither the rows, the filter nor the
+/// sort (a selection click, a draft keystroke, an undo-state bump) doesn't filter and sort again.
+/// Not observable on purpose: it is a memo the view fills in while it renders.
+@MainActor
+final class SeedsTableDerivedCache {
+    private var lastRows: [SeedTableRow]?
+    private var lastFilter = SeedsFilter()
+    private var lastSortOrder: [KeyPathComparator<SeedTableRow>] = []
+    private var lastDerived: SeedsTableDerived?
+    /// How many times the rows were actually filtered and sorted (for tests).
+    private(set) var computeCount = 0
+
+    func derived(
+        _ rows: [SeedTableRow],
+        filter: SeedsFilter,
+        sortOrder: [KeyPathComparator<SeedTableRow>]
+    ) -> SeedsTableDerived {
+        // Array equality returns at once when both share storage, which is the common case: the
+        // shell hands the same rows to every body pass until the data changes.
+        if let lastDerived, filter == lastFilter, sortOrder == lastSortOrder, rows == lastRows {
+            return lastDerived
+        }
+        let typeOptions: [String]
+        if let lastDerived, rows == lastRows {
+            typeOptions = lastDerived.typeOptions
+        } else {
+            typeOptions = SeedsTableModel.typeOptions(rows)
+        }
+        let derived = SeedsTableDerived(
+            visible: SeedsTableModel.sorted(SeedsTableModel.filtered(rows, filter), using: sortOrder),
+            counts: SeedsTableModel.counts(rows, filter: filter),
+            typeOptions: typeOptions
+        )
+        computeCount += 1
+        lastRows = rows
+        lastFilter = filter
+        lastSortOrder = sortOrder
+        lastDerived = derived
+        return derived
     }
 }

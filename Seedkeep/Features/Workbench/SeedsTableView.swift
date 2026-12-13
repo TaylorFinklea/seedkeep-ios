@@ -39,6 +39,7 @@ struct SeedsTableView: View {
     @State private var issues = SeedsIssueCenter()
     @State private var filter = SeedsFilter()
     @State private var sortOrder = SeedsTableModel.defaultSortOrder
+    @State private var derivedCache = SeedsTableDerivedCache()
     @State private var editing = SeedEditing()
     @State private var isSelecting = false
     @State private var showingAdd = false
@@ -72,7 +73,8 @@ struct SeedsTableView: View {
 
     var body: some View {
         // Computed once per body: the selection, its rows, and the undo state. Cells never recompute them.
-        let visible = visibleRows
+        let derived = derivedCache.derived(rows, filter: filter, sortOrder: sortOrder)
+        let visible = derived.visible
         let rowIDs = Set(rows.map(\.id))
         let selection = model.selectedSeedIDs.intersection(rowIDs)
         let selectedRows = rows.filter { selection.contains($0.id) }
@@ -81,8 +83,8 @@ struct SeedsTableView: View {
         VStack(spacing: 0) {
             SeedsToolbar(
                 filter: $filter,
-                counts: SeedsTableModel.counts(rows, filter: filter),
-                typeOptions: SeedsTableModel.typeOptions(rows),
+                counts: derived.counts,
+                typeOptions: derived.typeOptions,
                 searchFocus: $searchFocused,
                 isSelecting: $isSelecting,
                 isInspectorOpen: inspectorOpen,
@@ -256,10 +258,6 @@ struct SeedsTableView: View {
             tableMinWidth: Self.minimumTableWidth,
             inspectorMinWidth: SeedsInspector.minimumWidth
         )
-    }
-
-    private var visibleRows: [SeedTableRow] {
-        SeedsTableModel.sorted(SeedsTableModel.filtered(rows, filter), using: sortOrder)
     }
 
     private var scopedLocations: [LocalLocation] {
