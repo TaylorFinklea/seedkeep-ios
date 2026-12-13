@@ -625,3 +625,12 @@ the exact historical cause stays unproven. Current runtime evidence supports
 the safeguards and complete observed manifest reachability. No product-layout
 change or finding suppression follows from uncertain audit samples. Results:
 `plans/2026-11-18-a11y-navigation.md` (`seedkeep-ios-65p.2`).
+
+## [2026-12-12] Hosted CI runs on Linux only; the Xcode gate runs on the Mac
+
+GitHub macOS runners used up nearly all of the Actions allowance (about 300 billed
+minutes a run). Hosted CI now runs only Linux jobs (CloudKit schema parity,
+SeedkeepKit `swift test`, script checks), with path filters and concurrency, at about
+3 minutes a run. Don't add GitHub macOS runners back. Xcode work runs on the owner's
+Mac: `scripts/mac-gate.sh [--quick] [--post-status] <ref>` tests a ref in a throwaway
+worktree and can post a `mac/test-gate` commit status. PR #4.

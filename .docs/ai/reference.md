@@ -2,17 +2,16 @@
 
 Durable notes kept from the retired `current-state.md` (2026-12-04 and earlier).
 
-## Open bug: watering reminders can never fire
+## Watering reminders never fired (fixed in code 2026-12-12, PR #1; not in a build)
 
-- `WeatherKitProvider.fetch` bundles `.daily` and `.daily(startDate:endDate:)` in
-  one `weather(for:including:_:)` call. WeatherKit then returns the 10-day forecast
+- Cause: `WeatherKitProvider.fetch` bundled `.daily` and `.daily(startDate:endDate:)`
+  in one `weather(for:including:_:)` call. WeatherKit then returns the 10-day forecast
   in both slots (probe: history alone gives Nov 26-Dec 3; bundled "history" gives
-  Dec 4-13).
-- `validateObserved` keeps at most today, which isn't in the water window that
-  starts yesterday, so `WaterEvaluator` always skips with `insufficientHistory`.
-  Frost and heat use only the forecast and are unaffected.
-- Fixing it needs app code and a new build.
-- Also noted: a 401 shows users "Couldn't reach the forecast", and the provider's
+  Dec 4-13), so `WaterEvaluator` always skipped with `insufficientHistory`.
+- Fix: forecast and history are separate requests, run concurrently. This costs two
+  WeatherKit credits per refresh (at most 12 a day under the 6-refresh cap). Don't
+  re-bundle them. `WaterReminderHistoryTests` covers the forecast-polluted case.
+- Still open: a 401 shows users "Couldn't reach the forecast", and the provider's
   `errorMessage` is never logged.
 
 ## WeatherKit setup
