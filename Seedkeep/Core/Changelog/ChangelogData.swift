@@ -44,6 +44,18 @@ enum ChangelogData {
     static let releases: [ChangelogRelease] = [
         ChangelogRelease(
             version: "1.0.0",
+            build: 58,
+            date: nil,
+            headline: "Watering reminders fixed",
+            changes: [
+                ChangelogChange(category: .fixed,
+                    text: "Watering reminders now go out after a dry stretch. They wait for three days of recent rainfall, and Seedkeep never received those days, so they never fired."),
+                ChangelogChange(category: .improved,
+                    text: "On iPad and Mac, the Seeds table responds faster when you select rows or edit a cell in a large collection."),
+            ]
+        ),
+        ChangelogRelease(
+            version: "1.0.0",
             build: 57,
             date: nil,
             headline: "Climate data credits and fixes",
