@@ -13,9 +13,8 @@ which credits the climate data and rebuilds the ZIP table
 (`.docs/ai/plans/2026-12-04-climate-data-57.md`), plus the watering-reminder fix and
 the faster Seeds table. Builds 56 and 57 are not submitted.
 
-Dates: the planned submission date, **Dec 17**, passed with no submission recorded
-here (checked 2026-12-23). The owner sets a new date. The plan to press Release by
-**Dec 30** depends on it.
+Dates: submit **Jan 1, 2027** (owner, 2026-12-23; the first target, Dec 17, passed).
+Press Release once Apple approves; the old Dec 30 release date no longer applies.
 
 ## Part 1: Before you submit (blocks submission)
 

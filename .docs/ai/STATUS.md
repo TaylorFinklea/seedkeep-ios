@@ -10,7 +10,7 @@ As of 2026-12-23
 - Build 58 is the submission build for iPhone, iPad and Mac
 - iPhone and iPad screenshots approved; Mac screenshots next
 - Submission checklist updated; part 1 blocks submission
-> The 2026-12-17 target passed; new date needed. iPhone and iPad wait for the Mac
+> Submit 2027-01-01 with the Mac; iPhone and iPad wait if it runs late
 ### [now] Weather fixes
 - Watering reminder fix is in build 58; device check pending
 - Forecast service switched on; device recheck pending
@@ -30,8 +30,7 @@ As of 2026-12-23
 - Column mapping, editable cells, Excel files
 
 ## Needs you
-- New submission date, or word that it is already submitted
-- Device checks on build 58, including watering reminders
+- Device checks on build 58 before 2027-01-01, including watering reminders
 - Confirm macOS 1.0.0 in App Store Connect
 - Screen Recording and display size for Mac screenshots
 
