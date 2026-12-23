@@ -4,6 +4,8 @@ Written 2026-12-04 from a read-only audit of both repos and the live site.
 App Store Connect is the authority on where each field lives; if a field sits
 on a different page, follow the page. Plan: `.docs/ai/plans/2026-11-20-release-55.md`,
 task A12. Owner checklist: umbrella `.docs/ai/phases/2026-11-20-v1-plan.md`, section 6.
+Those plans, and the top of `.docs/ai/app-store-submission-notes.md`, still name build 57,
+and the plans still describe the Mac fallback. This checklist replaces them on both points.
 
 The build to submit for iPhone, iPad and Mac is **1.0.0 (58)** (owner, 2026-12-14),
 uploaded for iOS and for Mac on 2026-12-15 from the same commit. It is build 57,
@@ -11,8 +13,9 @@ which credits the climate data and rebuilds the ZIP table
 (`.docs/ai/plans/2026-12-04-climate-data-57.md`), plus the watering-reminder fix and
 the faster Seeds table. Builds 56 and 57 are not submitted.
 
-Dates: Mac decision **Dec 10**, code freeze **Dec 14**, submit **Dec 17**
-(earlier if part 1 is done), press Release **by Dec 30**.
+Dates: the planned submission date, **Dec 17**, passed with no submission recorded
+here (checked 2026-12-23). The owner sets a new date. The plan to press Release by
+**Dec 30** depends on it.
 
 ## Part 1: Before you submit (blocks submission)
 
@@ -40,19 +43,30 @@ Dates: Mac decision **Dec 10**, code freeze **Dec 14**, submit **Dec 17**
    - [ ] Fresh install opens the iCloud garden with no sign-in.
    - [ ] Add a seed by scan with a photo; it reaches the other device.
    - [ ] Edit and delete a seed; both changes reach the other device.
-   - [ ] Seeds opens on iPhone and iPad (and Mac, if the Mac ships).
+   - [ ] Seeds opens on iPhone, iPad and Mac.
    - [ ] Smoke pass: Garden, Journal, Today, Windows, Random, Settings;
          Library and Add Seed on iPad.
    - [ ] Import your real seed sheet, saved as CSV with its headers unchanged.
          In the preview, New + Updated + Skipped + Errors equals the sheet's
          rows, and every column not imported is named. Spot-check 10 rows,
          then relaunch.
-   - [ ] Watering reminders (new in 58): with watering reminders on and an active
-         planting, refresh Weather watch. It no longer says "Water reminder needs
-         3+ days"; after a dry stretch, a watering reminder arrives.
+   - [ ] Watering reminder (new in 58). The weather comes from the saved home ZIP, so
+         this works in winter with a warm, dry one:
+         1. With watering reminders on, notifications allowed and an active planting,
+            save a ZIP such as 96813 (Honolulu) or 00901 (San Juan).
+         2. Weather watch shows "Watching for dry stretches". That means a reminder is
+            scheduled; build 57 never got this far. If it says "No dry stretch in
+            sight.", try another warm ZIP. The place needs highs averaging at least
+            75°F and under 12 mm of rain over the past 5 days, and a forecast for today
+            and the next two days under 6 mm a day and 12 mm in total. The app fetches
+            the forecast at most 6 times a day.
+         3. The reminder arrives at the next 8 am, device time. Only then save your real
+            ZIP again; saving a cold one earlier cancels the reminder.
+         Try it once: after a reminder is scheduled, a new one can be blocked for 7 days,
+         and switching watering reminders off and on doesn't reset that.
 2. **Mac in 1.0.** Decided 2026-12-14 (owner): the Mac ships in 1.0 and the
-   fallback is not taken. If the Mac steps miss Dec 17, iPhone and iPad wait
-   for it. Mac build 58 was uploaded 2026-12-15 after passing the archive check.
+   fallback is not taken. iPhone and iPad wait for the Mac if it runs late.
+   Mac build 58 was uploaded 2026-12-15 after passing the archive check.
    - [ ] macOS is in the App Store Connect record and reads 1.0.0.
    - [ ] Mac build 58 is processed and installs from TestFlight; Mac checks from
          item 1 pass on it (Seeds opens on the Mac, smoke pass, data on the
@@ -65,7 +79,7 @@ Dates: Mac decision **Dec 10**, code freeze **Dec 14**, submit **Dec 17**
          `Seedkeep/Resources/Climate/SOURCES.md`.
 4. - [ ] **Privacy-policy delete steps.** Check the iCloud delete path on a
          real iPhone (Settings → [your name] → iCloud → storage → Seedkeep) and
-         on the Mac if it ships. Report what the labels say now; the live
+         on the Mac. Report what the labels say now; the live
          policy already publishes these steps.
 5. - [ ] **Old in-app purchases.** In App Store Connect → Monetization,
          report whether any IAP or subscription from the server era still
@@ -98,14 +112,13 @@ Dates: Mac decision **Dec 10**, code freeze **Dec 14**, submit **Dec 17**
       ads.
 - [ ] **Category:** primary Lifestyle, secondary Reference.
 
-## Part 3: For the iOS version (and again for the macOS version, if it ships)
+## Part 3: For the iOS version (and again for the macOS version)
 
 Text from `.docs/launch.md`, approved 2026-11-22:
 
 - [ ] **Subtitle:** `Seed inventory & garden plan`
 - [ ] **Promotional text:** the line under "Promotional text" in `launch.md`
-- [ ] **Description:** the block under "Description" in `launch.md` (with
-      the Mac lines changed if the fallback is taken)
+- [ ] **Description:** the block under "Description" in `launch.md`
 - [ ] **Keywords:** `seed,seeds,garden,planner,inventory,packets,vegetable,journal,beds,spreadsheet,planting,frost,csv`
 - [ ] **Support URL:** `https://seedkeep.app/support`.
       **Marketing URL:** `https://seedkeep.app`
@@ -134,7 +147,7 @@ Text from `.docs/launch.md`, approved 2026-11-22:
       `STATUS.md`.
 - [ ] On a rejection: fix only what it names, run the gate again, and cut a
       new build with its own changelog entry, the same day.
-- [ ] After approval, press Release on each platform by Dec 30, then check the
+- [ ] After approval, press Release on each platform, then check the
       App Store page installs on each device.
 - [ ] After release, the website's "Coming soon to the App Store" line needs
       an App Store link and a redeploy. That step isn't in the plan yet.
