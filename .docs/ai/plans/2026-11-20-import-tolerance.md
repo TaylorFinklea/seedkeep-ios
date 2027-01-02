@@ -1,6 +1,6 @@
 # Import Tolerance Implementation Plan (Track B, build 56)
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. If those skills are not installed, do the tasks in order as written. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Historical plan.** The CSV import changes shipped to TestFlight. The original worktree, build sequence and task checkboxes are historical. Use [the current submission checklist](../../appstore/a12-submission-checklist.md) for build 58. Release work is paused.
 
 **Goal:** A gardener's own Excel or Google Sheets file, saved as CSV, imports without renaming its columns, and the preview says what was not imported.
 

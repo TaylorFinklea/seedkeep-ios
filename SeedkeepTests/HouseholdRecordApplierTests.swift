@@ -52,6 +52,25 @@ struct HouseholdRecordApplierTests {
         #expect(m.deletedAt == 300)
     }
 
+    @Test("edited growing info round-trips as stored, unknown keys included, and so does clearing it")
+    func editedGrowingInfoRoundTrip() throws {
+        let c = ctx("seed-growing")
+        let seed = LocalSeed(id: "s1", householdID: "hh1", state: .active, packetCount: 1, source: .store,
+                             createdAt: 100, updatedAt: 200)
+        let edits: [GrowingInfoDocument.Changes] = [
+            ["sow_method": .word("direct"), "seed_depth_inches": .decimal(0.25)],
+            ["sow_method": nil, "seed_depth_inches": nil, "future_fact": nil],
+        ]
+        seed.growingInfoJSON = #"{"future_fact":1.0}"#
+        for (edit, expected) in zip(edits, [#"{"future_fact":1.0,"seed_depth_inches":0.25,"sow_method":"direct"}"#, "{}"]) {
+            seed.growingInfoJSON = try GrowingInfoDocument(seed.growingInfoJSON).applying(edit)
+            HouseholdRecordApplier.apply(seed.cloudKitValue, householdID: "hh1", into: c)
+            try c.save()
+            let m = try fetchOne(c, FetchDescriptor<LocalSeed>(predicate: #Predicate { $0.id == "s1" }))
+            #expect(m.growingInfoJSON == expected)
+        }
+    }
+
     @Test("PlantingEvent round-trips refs + pet identity; applier preserves the never-sync streak")
     func plantingEventRoundTripAndStreak() throws {
         let c = ctx("pe")

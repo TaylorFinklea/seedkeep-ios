@@ -44,7 +44,7 @@ private func ref(_ name: String, _ action: CKRecord.ReferenceAction,
 private func transferGraph() -> [CKRecord] {
     [
         sourceRecord(.household, "household:hh1",
-                     scalars: ["name": "Finklea Garden" as CKRecordValue, "updatedAt": 12 as CKRecordValue]),
+                     scalars: ["name": "Willowbrook Garden" as CKRecordValue, "updatedAt": 12 as CKRecordValue]),
         sourceRecord(.location, "location:l1", scalars: ["name": "Garage shelf" as CKRecordValue]),
         sourceRecord(.seed, "seed:s1",
                      scalars: ["customName": "Brandywine" as CKRecordValue,
@@ -352,7 +352,7 @@ func copyOverwritesPreexistingRoot() async throws {
 
     try await HouseholdGraphCopier.execute(try plannedGraph(), saving: destination.saver())
 
-    #expect(destination.stored["household:hh1"]?["name"] as? String == "Finklea Garden")
+    #expect(destination.stored["household:hh1"]?["name"] as? String == "Willowbrook Garden")
     #expect(try destinationDigest(destination) == sourceDigest())
 }
 

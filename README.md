@@ -1,6 +1,8 @@
 # Seedkeep iOS
 
-The iPhone, iPad and Mac app for [Seedkeep](https://seedkeep.app), a garden notebook for seeds, beds, planting windows and a journal. It runs entirely on Apple services: data lives on the device and syncs through the user's iCloud account, and a garden is shared through iCloud. There is no Seedkeep server.
+The iPhone, iPad and Mac app for [Seedkeep](https://seedkeep.app), a garden notebook for seeds, beds, planting windows and a journal. The app stores garden data on the device and syncs through iCloud. Sharing is hidden in 1.0. No Seedkeep backend is required.
+
+For the release candidate, see the [build 58 checklist](.docs/appstore/a12-submission-checklist.md). The editor on this branch postdates that build.
 
 ## Stack
 

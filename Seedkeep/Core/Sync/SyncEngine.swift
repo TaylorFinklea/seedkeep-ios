@@ -211,6 +211,30 @@ public final class SyncEngine {
         noteLocalHouseholdMutation()
     }
 
+    /// Saves an "Edit growing details" draft: only the changed facts, and only while the garden, the
+    /// seed and its growing info are still what the editor opened with. Otherwise it throws a
+    /// `GrowingDetailsSaveError` and writes nothing. An empty change set does nothing.
+    func saveGrowingDetails(
+        seedID: String, openedIn garden: WritableGarden?, originalJSON: String?, changes: GrowingInfoDocument.Changes
+    ) throws {
+        guard !changes.isEmpty else { return }
+        guard let garden, let householdID = garden.householdID, !householdID.isEmpty else {
+            throw GrowingDetailsSaveError.gardenChanged
+        }
+        // The fence's own message says the garden left iCloud, which isn't so for a new epoch.
+        do { try confirmWritable(garden) } catch { throw GrowingDetailsSaveError.gardenChanged }
+        let context = ModelContext(container)
+        guard let local = try fetchSeed(id: seedID, in: context),
+              local.deletedAt == nil, local.householdID == householdID else {
+            throw GrowingDetailsSaveError.seedUnavailable
+        }
+        guard local.growingInfoJSON == originalJSON else { throw GrowingDetailsSaveError.changedElsewhere }
+        local.growingInfoJSON = try GrowingInfoDocument(local.growingInfoJSON).applying(changes)
+        local.updatedAt = max(Self.nowMs(), local.updatedAt + 1)
+        try context.save()
+        noteLocalHouseholdMutation()
+    }
+
     /// Updates the custom type stored in the CloudKit household record.
     /// Successful edits set `updatedAt` to max(now, previous + 1), then schedule a coordinator save.
     public func setLocalCustomType(seedID: String, type: String?) throws {

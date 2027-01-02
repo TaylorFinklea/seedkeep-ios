@@ -73,6 +73,7 @@ xcodebuild \
     -skip-testing:SeedkeepUITests/R3ScreenshotTests \
     -skip-testing:SeedkeepUITests/R4ScreenshotTests \
     -skip-testing:SeedkeepUITests/GardenGoneScreenshotTests \
+    -skip-testing:SeedkeepUITests/GrowingDetailsEditorTests \
     -parallel-testing-enabled NO \
     -disable-concurrent-destination-testing \
     -collect-test-diagnostics never \

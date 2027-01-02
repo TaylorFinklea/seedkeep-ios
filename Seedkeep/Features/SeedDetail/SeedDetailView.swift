@@ -37,6 +37,8 @@ struct SeedDetailView: View {
     @State private var uploadingPhoto = false
     @State private var uploadError: String?
     @State private var showPlanEvent = false
+    /// The open "Edit growing details" sheet: what it was opened with, fixed at that moment.
+    @State private var growingEdit: GrowingDetailsEditor.Opening?
 
     /// WeatherKit-refined recommendation, computed in the `.task(id:)` after
     /// the baseline when the household's lat/lon are available.
@@ -91,6 +93,7 @@ struct SeedDetailView: View {
                 .sheet(isPresented: $showPlanEvent) {
                     AddPlantingEventView(bedID: nil, prefillSeedID: seedID)
                 }
+                .sheet(item: $growingEdit) { GrowingDetailsEditor(opening: $0) }
                 .navigationTitle(seed.customName ?? "Seed")
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
@@ -282,11 +285,11 @@ struct SeedDetailView: View {
     }
 
     /// Growing information for the seed, from the local snapshot captured at
-    /// save time. Hidden when it has no data.
+    /// save time or edited here. The editor is offered even when there is no data yet.
     @ViewBuilder
     private func growingInfoSection(_ seed: LocalSeed) -> some View {
-        if let info = effectiveGrowingInfo(seed), info.hasAny {
-            Section {
+        Section {
+            if let info = effectiveGrowingInfo(seed), info.hasAny {
                 if let sci = info.scientific_name {
                     LabeledContent("Scientific name") {
                         Text(sci).italic()
@@ -295,17 +298,17 @@ struct SeedDetailView: View {
                 if let life = humanLifeCycle(info.life_cycle) {
                     LabeledContent("Life cycle", value: life)
                 }
-                if let sun = humanSun(info.sun_requirement) {
+                if let sun = Self.humanSun(info.sun_requirement) {
                     LabeledContent("Sun", value: sun)
                 }
-                if let frost = humanFrost(info.frost_tolerance) {
+                if let frost = Self.humanFrost(info.frost_tolerance) {
                     LabeledContent("Frost tolerance", value: frost)
                 }
-                if let sow = humanSow(info.sow_method) {
+                if let sow = Self.humanSow(info.sow_method) {
                     LabeledContent("Sow method", value: sow)
                 }
                 if let depth = info.seed_depth_inches {
-                    LabeledContent("Seed depth", value: formatInches(depth))
+                    LabeledContent("Seed depth", value: Self.formatInches(depth))
                 }
                 if let germ = formatRange(min: info.days_to_germinate_min, max: info.days_to_germinate_max, unit: "days") {
                     LabeledContent("Days to germinate", value: germ)
@@ -336,9 +339,25 @@ struct SeedDetailView: View {
                     }
                     .padding(.vertical, 4)
                 }
-            } header: {
-                WBSectionHeader("Growing info")
             }
+            if (try? GrowingInfoDocument(seed.growingInfoJSON)) != nil {
+                Button {
+                    do {
+                        growingEdit = try .init(seedID: seedID, in: appEnv)
+                    } catch {
+                        appEnv.surfaceMessage(error.localizedDescription)
+                    }
+                } label: {
+                    Label("Edit growing details", systemImage: "pencil")
+                }
+                .accessibilityIdentifier("seedDetail.editGrowing")
+            } else {
+                Text(GrowingDetailsSaveError.unreadable.message)
+                    .font(.wbFootnote)
+                    .foregroundStyle(WBColor.muted)
+            }
+        } header: {
+            WBSectionHeader("Growing info")
         }
     }
 
@@ -356,7 +375,7 @@ struct SeedDetailView: View {
         }
     }
 
-    private func humanSun(_ raw: String?) -> String? {
+    static func humanSun(_ raw: String?) -> String? {
         switch raw {
         case "full": return "Full sun"
         case "partial": return "Partial sun"
@@ -365,7 +384,7 @@ struct SeedDetailView: View {
         }
     }
 
-    private func humanFrost(_ raw: String?) -> String? {
+    static func humanFrost(_ raw: String?) -> String? {
         switch raw {
         case "tender": return "Tender (killed by frost)"
         case "half_hardy": return "Half-hardy (tolerates light frost)"
@@ -374,7 +393,7 @@ struct SeedDetailView: View {
         }
     }
 
-    private func humanSow(_ raw: String?) -> String? {
+    static func humanSow(_ raw: String?) -> String? {
         switch raw {
         case "direct": return "Direct sow"
         case "transplant": return "Start indoors, transplant"
@@ -383,19 +402,14 @@ struct SeedDetailView: View {
         }
     }
 
-    private func formatInches(_ value: Double) -> String {
-        // Show common fractions for the most-printed depths.
-        let twentieths = (value * 20).rounded() / 20
-        switch twentieths {
+    static func formatInches(_ value: Double, locale: Locale = .current) -> String {
+        // Show common fractions for the most-printed depths, and any other depth exactly.
+        switch value {
         case 0.25: return "1/4\""
         case 0.5: return "1/2\""
         case 0.75: return "3/4\""
         case 1: return "1\""
-        default:
-            let formatter = NumberFormatter()
-            formatter.maximumFractionDigits = 2
-            formatter.minimumFractionDigits = 0
-            return "\(formatter.string(from: NSNumber(value: value)) ?? "\(value)")\""
+        default: return "\(GrowingDetailsForm.format(value, locale))\""
         }
     }
 

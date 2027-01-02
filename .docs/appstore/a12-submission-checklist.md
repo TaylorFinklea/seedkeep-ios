@@ -1,11 +1,11 @@
 # A12: App Store submission checklist (Seedkeep 1.0.0, build 58)
 
-Written 2026-12-04 from a read-only audit of both repos and the live site.
-App Store Connect is the authority on where each field lives; if a field sits
-on a different page, follow the page. Plan: `.docs/ai/plans/2026-11-20-release-55.md`,
-task A12. Owner checklist: umbrella `.docs/ai/phases/2026-11-20-v1-plan.md`, section 6.
-Those plans, and the top of `.docs/ai/app-store-submission-notes.md`, still name build 57,
-and the plans still describe the Mac fallback. This checklist replaces them on both points.
+**On hold as of January 1, 2027.** Mac screenshots, submission and release need a
+new go-ahead. There is no replacement date. All three platforms ship together.
+This checklist supersedes the November plans and the older submission notes for
+build selection, timing and the Mac decision. App Store Connect processing and
+device checks remain unverified. The growing-details editor was added after
+this candidate. Use the release source at `bd79914` for comparisons.
 
 The build to submit for iPhone, iPad and Mac is **1.0.0 (58)** (owner, 2026-12-14),
 uploaded for iOS and for Mac on 2026-12-15 from the same commit. It is build 57,
@@ -13,12 +13,9 @@ which credits the climate data and rebuilds the ZIP table
 (`.docs/ai/plans/2026-12-04-climate-data-57.md`), plus the watering-reminder fix and
 the faster Seeds table. Builds 56 and 57 are not submitted.
 
-Dates: submit **Jan 1, 2027** (owner, 2026-12-23; the first target, Dec 17, passed).
-Press Release once Apple approves; the old Dec 30 release date no longer applies.
-
 ## Part 1: Before you submit (blocks submission)
 
-1. **Build-58 device checks** (section 6). Nothing is recorded yet. The
+1. **Build-58 device checks**. Nothing is recorded yet. The
    build-55 to build-57 checks were never recorded either, so do them all once,
    on build 58. If a device already saved a home ZIP, open Settings → Home
    location and tap Save if it is available, so it picks up the new ZIP data:
@@ -144,9 +141,11 @@ Text from `.docs/launch.md`, approved 2026-11-22:
 - [ ] Your go-ahead, then "Add for Review" and "Submit to App Review" for each
       platform being shipped. Record the date in the umbrella
       `STATUS.md`.
-- [ ] On a rejection: fix only what it names, run the gate again, and cut a
-      new build with its own changelog entry, the same day.
-- [ ] After approval, press Release on each platform, then check the
+- [ ] If Apple rejects build 58, start from `bd79914`. Including later work
+      such as the growing-details editor requires separate owner approval.
+      Fix only what Apple names, run the gate again, and cut a new build
+      with its own changelog entry, the same day.
+- [ ] After Apple approval and separate owner authorization, press Release on each platform, then check the
       App Store page installs on each device.
 - [ ] After release, the website's "Coming soon to the App Store" line needs
       an App Store link and a redeploy. That step isn't in the plan yet.

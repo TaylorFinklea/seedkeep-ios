@@ -65,7 +65,7 @@ private func makeAsset(bytes: [UInt8] = [0xAB, 0xCD, 0xEF]) throws -> CKAsset {
 private func sampleGraph(in zone: CKRecordZone.ID = sourceZone) -> [CKRecord] {
     [
         makeRecord(.household, "household:hh1", in: zone,
-                   scalars: ["name": "Finklea Garden" as CKRecordValue,
+                   scalars: ["name": "Willowbrook Garden" as CKRecordValue,
                              "createdAt": 1_700_000_000_000 as CKRecordValue,
                              "updatedAt": 1_700_000_000_500 as CKRecordValue]),
         makeRecord(.location, "location:l1", in: zone,
@@ -253,7 +253,7 @@ func digestDetectsScalarChange() throws {
     #expect(try digest(of: changed) != baseline)
 
     let renamed = sampleGraph()
-    renamed[0]["name"] = "Finklea Garden " as CKRecordValue
+    renamed[0]["name"] = "Willowbrook Garden " as CKRecordValue
     #expect(try digest(of: renamed) != baseline)
 }
 

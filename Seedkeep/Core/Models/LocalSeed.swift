@@ -268,3 +268,62 @@ public struct GrowingInfoSnapshot: Codable, Sendable, Equatable {
         return true
     }
 }
+
+/// The ten growing details supported by the editor and their stored values.
+extension GrowingInfoSnapshot {
+    enum WordFact: String, CaseIterable, Sendable {
+        case sun = "sun_requirement"
+        case frostTolerance = "frost_tolerance"
+        case sowMethod = "sow_method"
+
+        var allowed: [String] {
+            switch self {
+            case .sun: ["full", "partial", "shade"]
+            case .frostTolerance: ["tender", "half_hardy", "hardy"]
+            case .sowMethod: ["direct", "transplant", "either"]
+            }
+        }
+    }
+
+    enum NumberFact: String, CaseIterable, Sendable {
+        case seedDepth = "seed_depth_inches"
+        case plantSpacing = "plant_spacing_inches"
+        case rowSpacing = "row_spacing_inches"
+        case maturityMin = "days_to_maturity_min"
+        case maturityMax = "days_to_maturity_max"
+        case soilTempMin = "soil_temp_min_f"
+        case soilTempMax = "soil_temp_max_f"
+
+        var limits: ClosedRange<Int> {
+            switch self {
+            case .seedDepth: 0...24
+            case .plantSpacing, .rowSpacing: 1...1200
+            case .maturityMin, .maturityMax: 1...3650
+            case .soilTempMin, .soilTempMax: 32...120
+            }
+        }
+
+        /// Only the depth is stored as a decimal; the rest are whole numbers.
+        var allowsDecimals: Bool { self == .seedDepth }
+    }
+
+    func word(_ fact: WordFact) -> String? {
+        switch fact {
+        case .sun: sun_requirement
+        case .frostTolerance: frost_tolerance
+        case .sowMethod: sow_method
+        }
+    }
+
+    func number(_ fact: NumberFact) -> Double? {
+        switch fact {
+        case .seedDepth: seed_depth_inches
+        case .plantSpacing: plant_spacing_inches.map(Double.init)
+        case .rowSpacing: row_spacing_inches.map(Double.init)
+        case .maturityMin: days_to_maturity_min.map(Double.init)
+        case .maturityMax: days_to_maturity_max.map(Double.init)
+        case .soilTempMin: soil_temp_min_f.map(Double.init)
+        case .soilTempMax: soil_temp_max_f.map(Double.init)
+        }
+    }
+}
